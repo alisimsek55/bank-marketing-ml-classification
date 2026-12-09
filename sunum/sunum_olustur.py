@@ -3,7 +3,7 @@
 Tum sayilar ciktilar/ altindaki dosyalardan okunur (kodda sabit sayi yok).
 Calistirma: .venv\\Scripts\\python sunum\\sunum_olustur.py
 """
-import json, math, sys
+import argparse, datetime, json, math, sys
 from importlib.metadata import version
 from pathlib import Path
 import pandas as pd
@@ -18,7 +18,25 @@ KOK = Path(__file__).resolve().parent.parent
 CIK = KOK / "ciktilar"
 SEK = CIK / "sekiller"
 CM = CIK / "confusion"
-CIKTI = Path(__file__).resolve().parent / "YZL455_Sunum.pptx"
+
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--teslim", action="store_true", help="ekip_yerel.json ile tam ekip bilgili surum (teslim_cikti/)")
+ARGS = _ap.parse_args()
+if ARGS.teslim:
+    _yol = KOK / "ekip_yerel.json"
+    if not _yol.is_file():
+        sys.exit(f"HATA: --teslim icin {_yol} bulunamadi.")
+    UYELER = json.loads(_yol.read_text(encoding="utf-8"))["uyeler"]
+    CIKTI = KOK / "teslim_cikti" / "YZL455_Sunum.pptx"
+else:
+    UYELER = [{"ad": "Ali Şimşek", "no": None, "algoritmalar": ["KNN", "Karar Ağacı"]},
+              {"ad": "Ekip üyesi 2", "no": None, "algoritmalar": ["Naive Bayes", "Lojistik Regresyon"]},
+              {"ad": "Ekip üyesi 3", "no": None, "algoritmalar": ["SVM", "Random Forest"]}]
+    CIKTI = Path(__file__).resolve().parent / "YZL455_Sunum.pptx"
+CIKTI.parent.mkdir(parents=True, exist_ok=True)
+SAHIP = {a: u["ad"] for u in UYELER for a in u["algoritmalar"]}
+ADLAR_TUM = ", ".join(u["ad"] for u in UYELER)
+YAZAR_ADI = "Ali Şimşek"
 
 NBSP = " "
 BASLIK_FONT, METIN_FONT = "Arial Black", "Arial"
@@ -38,9 +56,6 @@ for r in SONUC:
         ALGO.append(r["algoritma"])
 DOSYA = {"KNN": "KNN", "Karar Ağacı": "KararAgaci", "Naive Bayes": "NaiveBayes",
          "Lojistik Regresyon": "LojistikRegresyon", "SVM": "SVM", "Random Forest": "RandomForest"}
-SAHIP = {"KNN": "Ali Şimşek", "Karar Ağacı": "Ali Şimşek",
-         "Naive Bayes": "Bedirhan Gökberk Altakhan", "Lojistik Regresyon": "Bedirhan Gökberk Altakhan",
-         "SVM": "Arif Eren Yılmaz", "Random Forest": "Arif Eren Yılmaz"}
 ISI = {"KNN": "05_knn_isi_haritasi.png", "Karar Ağacı": "06_karar_agaci_isi_haritasi.png",
        "SVM": "07_svm_isi_haritasi.png"}
 
@@ -197,17 +212,16 @@ metin(s, "Altı Sınıflandırma Algoritmasının Karşılaştırılması", 0.8,
       font=BASLIK_FONT, renk=VURGU)
 metin(s, ["YZL 455 Makine Öğrenmesi Dönem Projesi",
           "Ostim Teknik Üniversitesi, Yazılım Mühendisliği",
-          "Ali Şimşek, Bedirhan Gökberk Altakhan, Arif Eren Yılmaz"], 0.8, 4.4, 11.7, 1.6, 18, renk=BEYAZ)
+          ADLAR_TUM], 0.8, 4.4, 11.7, 1.6, 18, renk=BEYAZ)
 
 # ---------------------------------------------------------------- 2 ekip
 s = yeni("Ekip ve Görev Dağılımı")
-EKIP = [("Ali Şimşek", "230205037", "KNN + Karar Ağacı"),
-        ("Bedirhan Gökberk Altakhan", "230205022", "Naive Bayes + Lojistik Regresyon"),
-        ("Arif Eren Yılmaz", "230205035", "SVM + Random Forest")]
+EKIP = [(u["ad"], u["no"], " + ".join(u["algoritmalar"])) for u in UYELER]
 for i, (ad, no, gorev) in enumerate(EKIP):
     x = 0.6 + i * 4.15
     kutu(s, x, 1.9, 3.9, 0.9, ad, 18, dolgu=LACIVERT, renk=BEYAZ)
-    metin(s, f"Öğrenci no: {no}", x, 3.0, 3.9, 0.45, 16, hiza=PP_ALIGN.CENTER)
+    if no:
+        metin(s, f"Öğrenci no: {no}", x, 3.0, 3.9, 0.45, 16, hiza=PP_ALIGN.CENTER)
     kutu(s, x, 3.6, 3.9, 1.1, gorev, 18)
 metin(s, "Her üye kendi algoritmalarının parametre denemelerini, değerlendirmesini ve yorumunu hazırladı; "
          "ortak ön işleme ve karşılaştırma tek bir betikte (main.py) birleştirildi.",
@@ -256,7 +270,7 @@ satirlar = [["Bileşen", "Sürüm", "Kullanım"],
             ["seaborn", version("seaborn"), "Isı haritası, grafikler"],
             ["python-pptx", version("python-pptx"), "Bu sunumun üretimi"]]
 tablo(s, satirlar, 1.2, 1.5, 10.9, [3, 2, 6], satir_h=0.5, pt=16)
-metin(s, "Tüm çalışma tek komutla tekrarlanır (random_state=1): python main.py", 1.2, 6.3, 10.9, 0.5, 16)
+metin(s, "Deney çıktıları tek komutla yeniden üretilir (random_state=1): python main.py", 1.2, 6.3, 10.9, 0.5, 16)
 
 # ---------------------------------------------------------------- 6 on isleme 1
 s = yeni("Ön İşleme (1/2): Temizleme, Kodlama, Bölme")
@@ -339,7 +353,7 @@ for algo in ALGO:
     for j, key in enumerate(["accuracy", "precision_yes", "recall_yes", "f1_yes", "roc_auc", "f1_macro"], start=1):
         vg.add((1 if a0[key] >= a1[key] else 2, j))
     tablo(s, ol, 0.5, 4.2, 7.3, [1.9, 1.5, 1.4, 1.6, 1, 1.4, 1.4], satir_h=0.42, pt=12, vurgu=vg)
-    metin(s, ["Doğruluk/Kesinlik/Duyarlılık/F1: yes sınıfı için. Sarı: iki koşuldan iyi olan.",
+    metin(s, ["Kesinlik/Duyarlılık/F1: yes sınıfı; Doğruluk: genel. Sarı: iki koşuldan iyi olan.",
               f"Süre (s): yok {sy(a0['sure_sn'], 2)}, var {sy(a1['sure_sn'], 2)}. "
               "Süreler tek çalıştırmaya aittir; birkaç yüzde değişebilir, başarım ölçütleri birebir tekrarlanır."],
           0.5, 5.6, 7.3, 0.8, 12)
@@ -374,7 +388,7 @@ for j, k in enumerate(anahtarlar, start=2):
     for i, r in enumerate(SONUC, start=1):
         if r[k] == m: vg.add((i, j))
 tablo(s, tab, 0.5, 1.2, 12.3, [2.6, 1, 1.3, 1.3, 1.5, 1, 1.3, 1.4, 1.6], satir_h=0.4, pt=14, vurgu=vg)
-metin(s, "Doğruluk, Kesinlik, Duyarlılık ve F1: yes (pozitif) sınıf için. Sarı: sütundaki en iyi değer. "
+metin(s, "Kesinlik, Duyarlılık ve F1: yes (pozitif) sınıf; Doğruluk: genel. Sarı: sütundaki en iyi değer. "
          "Test kümesi: " + tam(n_test) + " satır.", 0.5, 6.5, 12.3, 0.5, 13)
 
 # ---------------------------------------------------------------- 15 F1 grafigi
@@ -384,7 +398,7 @@ en_f1 = max(SONUC, key=lambda r: r["f1_yes"])
 metin(s, [f"- En yüksek F1: {en_f1['algoritma']}, {en_f1['smote']} ({sy(en_f1['f1_yes'])}).",
           "- F1 değerleri birbirine yakın (aralık: "
           f"{sy(min(r['f1_yes'] for r in SONUC))} - {sy(max(r['f1_yes'] for r in SONUC))}); "
-          "Random Forest + SMOTE belirgin öndedir.",
+          "Random Forest + SMOTE sayısal olarak en yüksek F1'e sahiptir; tek bölme ve tek tohum olduğundan kesin üstünlük söylenemez.",
           "- SMOTE, Naive Bayes dışında F1'i artırdı."],
       8.9, 1.5, 4.0, 5.0, 15)
 
@@ -393,7 +407,7 @@ s = yeni("ROC Eğrileri")
 resim(s, SEK / "09_roc_egrileri.png", 0.4, 1.2, 9.0, 5.7)
 en_auc = max(SONUC, key=lambda r: r["roc_auc"])
 metin(s, [f"- En yüksek ROC-AUC: {en_auc['algoritma']}, {en_auc['smote']} ({sy(en_auc['roc_auc'])}).",
-          "- AUC yalnız sıralama gücünü ölçer; SMOTE AUC'yi pek değiştirmez, eşik/F1'i değiştirir.",
+          "- AUC yalnız sıralama gücünü ölçer; SMOTE AUC'yi pek değiştirmez; karar sınırını ve dolayısıyla F1'i etkiler.",
           "- SVM AUC değeri decision_function ile hesaplandı."],
       9.5, 1.5, 3.5, 5.0, 14)
 
@@ -420,6 +434,7 @@ sag = [("Sınırlamalar", True),
        "- Parametreler test F1'ine göre seçildi: hafif iyimser yanlılık (ayrı doğrulama kümesi yok).",
        f"- SVM, {tam(ozet['svm_egitim_ornek'])} satırlık alt örneklemle eğitildi.",
        "- Tek bölme (hold-out), tek rastgele tohum: fark küçük olan sonuçlar kesin değildir.",
+       "- SMOTE one-hot (ikili) sütunlara da uygulandı: sentetik örneklerde 0/1 dışı değerler olabilir; kategorik için SMOTENC önerilir (Chawla vd., 2002).",
        ("Sonuç", True),
        f"- Dengesiz veride F1, duyarlılık ve AUC birlikte izlenmeli; SMOTE duyarlılığı artırır, "
        "kesinlik ve doğruluk pahasına.",
@@ -437,10 +452,17 @@ metin(s, [("Kaynaklar", True),
           "[3] N. V. Chawla, K. W. Bowyer, L. O. Hall ve W. P. Kegelmeyer, \"SMOTE: Synthetic minority "
           "over-sampling technique,\" J. Artif. Intell. Res., c. 16, ss. 321-357, 2002."],
       0.6, 1.5, 12.1, 4.2, 16)
-metin(s, "Ali Şimşek, Bedirhan Gökberk Altakhan, Arif Eren Yılmaz", 0.6, 6.0, 12.1, 0.5, 18,
+metin(s, ADLAR_TUM, 0.6, 6.0, 12.1, 0.5, 18,
       font=BASLIK_FONT, renk=LACIVERT)
 
 # ---------------------------------------------------------------- kaydet + kontrol
+_simdi = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)  # OOXML: UTC
+cp = prs.core_properties
+cp.title = "Banka Telefonla Pazarlama Verisinde Vadeli Mevduat Tahmini: Altı Sınıflandırma Algoritmasının Karşılaştırılması"
+cp.subject = "YZL 455 Makine Öğrenmesi dönem projesi sunumu"
+cp.author = YAZAR_ADI; cp.last_modified_by = YAZAR_ADI
+cp.comments = ""; cp.keywords = "makine öğrenmesi, SMOTE, sınıflandırma"
+cp.created = _simdi; cp.modified = _simdi; cp.revision = 1
 prs.save(CIKTI)
 
 

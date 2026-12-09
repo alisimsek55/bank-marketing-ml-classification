@@ -2,9 +2,9 @@ RandomForest | SMOTE yok | en iyi: n_estimators=200, max_depth=None
 
               precision    recall  f1-score   support
 
-          no     0.9056    0.9810    0.9418     11977
-         yes     0.6146    0.2281    0.3327      1587
+          no   0.905588  0.981047  0.941808     11977
+         yes   0.614601  0.228103  0.332721      1587
 
-    accuracy                         0.8930     13564
-   macro avg     0.7601    0.6046    0.6373     13564
-weighted avg     0.8715    0.8930    0.8705     13564
+    accuracy                       0.892952     13564
+   macro avg   0.760094  0.604575  0.637264     13564
+weighted avg   0.871542  0.892952  0.870544     13564

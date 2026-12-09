@@ -2,9 +2,9 @@ KararAgaci | SMOTE var | en iyi: max_depth=10, criterion=gini
 
               precision    recall  f1-score   support
 
-          no     0.9215    0.8899    0.9054     11977
-         yes     0.3398    0.4279    0.3788      1587
+          no   0.921494  0.889872  0.905407     11977
+         yes   0.339840  0.427851  0.378801      1587
 
-    accuracy                         0.8358     13564
-   macro avg     0.6307    0.6589    0.6421     13564
-weighted avg     0.8534    0.8358    0.8438     13564
+    accuracy                       0.835815     13564
+   macro avg   0.630667  0.658862  0.642104     13564
+weighted avg   0.853440  0.835815  0.843794     13564

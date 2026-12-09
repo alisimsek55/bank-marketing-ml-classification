@@ -5,8 +5,8 @@ Tek komut:  .venv\\Scripts\\python main.py
 Bölümler (kim hangi algoritmayı anlatır):
   Ortak: veri okuma, ön işleme, SMOTE, değerlendirme
   Ali Şimşek                : KNN + Karar Ağacı
-  Bedirhan Gökberk Altakhan : Naive Bayes + Lojistik Regresyon
-  Arif Eren Yılmaz          : SVM + Random Forest
+  Ekip üyesi 2              : Naive Bayes + Lojistik Regresyon
+  Ekip üyesi 3              : SVM + Random Forest
 
 SINIRLAMA (dürüst not): Hiperparametre "en iyi" seçimi test setindeki pozitif sınıf F1'ine
 göre yapılıyor (ders akışı böyle istendi). Bu, test sonuçlarına hafif iyimser yanlılık katar;
@@ -28,9 +28,14 @@ from sklearn.naive_bayes import GaussianNB, BernoulliNB
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import ConvergenceWarning
 from imblearn.over_sampling import SMOTE
 
-warnings.filterwarnings("ignore")
+# Yalnız beklenen, zararsız uyarılar hedefli süzülür (genel bastırma yok):
+# - seaborn'un palette'i hue'suz kullanma FutureWarning'i: yalnız görünüm, sonuçları etkilemez.
+warnings.filterwarnings("ignore", category=FutureWarning, message=r"(?s).*palette. without assigning .hue.*")
+# - Lojistik Regresyon büyük C değerlerinde (max_iter=2000) yakınsama uyarısı verebilir; en iyi ayar seçimi F1 ile yapıldığından zararsız.
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
 RS = 1
 SVM_ORNEK = 8000          # SVM eğitimi için stratified alt örneklem boyutu (hız için); test seti tam
 KOK = os.path.dirname(os.path.abspath(__file__))
@@ -79,7 +84,7 @@ y = (df["y"] == "yes").astype(int)          # yes=1, no=0
 X = df.drop(columns=["y"])
 for c in ["default", "housing", "loan"]:     # ikili yes/no sütunları 0/1
     X[c] = (X[c] == "yes").astype(int)
-kat = X.select_dtypes(include="object").columns.tolist()
+kat = X.select_dtypes(include=["object", "string"]).columns.tolist()
 X = pd.get_dummies(X, columns=kat, dtype=int)  # one-hot
 ozet["ozniteligi_kodlama_sonrasi"] = int(X.shape[1])
 ozet["one_hot_sutunlari"] = kat
@@ -146,16 +151,20 @@ def deneme_calistir(algo, izgara, uret, veri):
         plt.tight_layout(); plt.savefig(os.path.join(CIK, "confusion", f"{algo}_{etiket}.png"), dpi=150); plt.close()
         with open(os.path.join(CIK, "raporlar", f"{algo}_{etiket}.txt"), "w", encoding="utf-8") as f:
             f.write(f"{algo} | {'SMOTE var' if sm else 'SMOTE yok'} | en iyi: {SONUC[(algo, sm)]['en_iyi_parametre']}\n\n")
-            f.write(classification_report(yte, pred, target_names=["no", "yes"], digits=4))
+            f.write(classification_report(yte, pred, target_names=["no", "yes"], digits=6))
     d = pd.DataFrame(satirlar); d.to_csv(os.path.join(CIK, "denemeler", f"{algo}.csv"), index=False, encoding="utf-8")
     print(f"[{time.time()-T0:6.0f} sn] {algo} bitti", flush=True)
     return d
+
+ETIKET = {"max_depth": "Maksimum derinlik (max_depth)", "criterion": "Bölme ölçütü (criterion)",
+          "kernel": "Çekirdek (kernel)"}   # ısı haritasında görünen eksen etiketleri (diğerleri zaten anlaşılır)
 
 def isi_haritasi(d, satir, sutun, baslik, ad):
     fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
     for a, sm in zip(ax, (False, True)):
         t = d[d.smote == sm].pivot(index=satir, columns=sutun, values="f1_yes").astype(float)
         sns.heatmap(t, annot=True, fmt=".3f", cmap="viridis", ax=a); a.set_title("SMOTE var" if sm else "SMOTE yok")
+        a.set_ylabel(ETIKET.get(satir, satir)); a.set_xlabel(ETIKET.get(sutun, sutun))
     plt.suptitle(baslik); kaydet(ad)
 
 # ------------------------------------------------------------------ ALİ: KNN
@@ -181,7 +190,13 @@ class KNNk:
             idx = m.kneighbors(Xte_s, return_distance=False)
             KNN_ONBELLEK[self.anahtar] = np.asarray(y)[idx]
         return self
+    @staticmethod
+    def _dogrula(X):
+        # Girdi doğrulaması: yalnız önbellekteki sabit test kümesi (Xte_s) kabul edilir.
+        if X is not Xte_s and (np.shape(X) != Xte_s.shape or not np.array_equal(X, Xte_s)):
+            raise ValueError("KNNk yalnız önbelleğe alınan sabit test kümesi (Xte_s) ile çalışır; farklı X verildi.")
     def predict_proba(self, X):
+        self._dogrula(X)
         p1 = KNN_ONBELLEK[self.anahtar][:, :self.k].mean(axis=1); return np.c_[1 - p1, p1]
     def predict(self, X): return (self.predict_proba(X)[:, 1] > 0.5).astype(int)
 def knn(p): return KNNk(p["k"], p["uzaklik"])
@@ -194,21 +209,21 @@ izg = [dict(max_depth=m, criterion=c) for m in [3, 5, 7, 10, 15, None] for c in 
 d = deneme_calistir("KararAgaci", izg, lambda p: DecisionTreeClassifier(random_state=RS, **p), EGITIM)
 isi_haritasi(d, "max_depth", "criterion", "Karar Ağacı: derinlik ve ölçüte göre pozitif sınıf F1 (test)", "06_karar_agaci_isi_haritasi.png")
 
-# ------------------------------------------------------------------ BEDİRHAN: Naive Bayes
+# ------------------------------------------------------------------ EKİP ÜYESİ 2: Naive Bayes
 nb = {"GaussianNB": GaussianNB, "BernoulliNB": BernoulliNB}
 deneme_calistir("NaiveBayes", [dict(model=n) for n in nb], lambda p: nb[p["model"]](), EGITIM)
 
-# ------------------------------------------------------------------ BEDİRHAN: Lojistik Regresyon
+# ------------------------------------------------------------------ EKİP ÜYESİ 2: Lojistik Regresyon
 izg = [dict(C=c) for c in [0.01, 0.1, 1, 10]]
 deneme_calistir("LojistikRegresyon", izg, lambda p: LogisticRegression(max_iter=2000, random_state=RS, **p), EGITIM)
 
-# ------------------------------------------------------------------ ARİF: SVM (alt örneklem üzerinde)
+# ------------------------------------------------------------------ EKİP ÜYESİ 3: SVM (alt örneklem üzerinde)
 izg = [dict(kernel=k, C=c) for k in ["linear", "rbf"] for c in [0.1, 1, 10]]
 d = deneme_calistir("SVM", izg, lambda p: SVC(random_state=RS, **p), EGITIM_SVM)   # decision_function ile AUC
 d["C"] = d["C"].astype(float)
 isi_haritasi(d, "kernel", "C", "SVM: kernel ve C'ye göre pozitif sınıf F1 (test; eğitim 8000 örneklem)", "07_svm_isi_haritasi.png")
 
-# ------------------------------------------------------------------ ARİF: Random Forest
+# ------------------------------------------------------------------ EKİP ÜYESİ 3: Random Forest
 izg = [dict(n_estimators=n, max_depth=m) for n in [50, 100, 200] for m in [10, None]]
 d = deneme_calistir("RandomForest", izg, lambda p: RandomForestClassifier(random_state=RS, n_jobs=-1, **p), EGITIM)
 
@@ -219,8 +234,11 @@ rows = []
 for (a, sm), r in SONUC.items():
     rows.append({"algoritma": ADLAR[a], "smote": "SMOTE var" if sm else "SMOTE yok", **r})
 K = pd.DataFrame(rows)
-K = K.round(4)
+# csv/ozet tam hassasiyetli; yuvarlama yalnız gösterimde (md) bir kez, 3 basamak
 K.to_csv(os.path.join(CIK, "karsilastirma.csv"), index=False, encoding="utf-8")
+Kg = K.copy()
+for c in K.columns:
+    if K[c].dtype.kind == "f": Kg[c] = K[c].map(lambda v: f"{v:.3f}")
 with open(os.path.join(CIK, "karsilastirma.md"), "w", encoding="utf-8") as f:
     cols = list(K.columns)
     f.write("| " + " | ".join(cols) + " |\n|" + "---|"*len(cols) + "\n")
@@ -249,4 +267,4 @@ ozet["notlar"] = ["duration sızıntı nedeniyle çıkarıldı", "min-max scaler
                   "SMOTE yalnız eğitime", "en iyi ayar test F1'ine göre seçildi (sınırlama)",
                   f"SVM {SVM_ORNEK} satırlık stratified alt örneklemle eğitildi; AUC decision_function ile"]
 with open(os.path.join(CIK, "ozet.json"), "w", encoding="utf-8") as f: json.dump(ozet, f, ensure_ascii=False, indent=2)
-print(K.drop(columns=["sure_sn"]).to_string(index=False)); print(f"Toplam süre: {ozet['sure_sn']} sn")
+print(Kg.drop(columns=["sure_sn"]).to_string(index=False)); print(f"Toplam süre: {ozet['sure_sn']} sn")

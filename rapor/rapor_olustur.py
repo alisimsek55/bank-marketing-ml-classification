@@ -2,9 +2,11 @@
 """YZL 455 proje raporunu (IEEE konferans bicimi, iki sutun) uretir.
 Calistirma:  .venv\\Scripts\\python rapor\\rapor_olustur.py
 Tum sayilar ciktilar/ altindaki dosyalardan okunur; sayi elle yazilmaz.
-Cikti: rapor/YZL455_Proje_Raporu.docx  (+ rapor/_gorsel/ altinda kirpilmis/birlestirilmis sekiller)
+Cikti: rapor/YZL455_Proje_Raporu.docx + .pdf  (+ rapor/_gorsel/ altinda kirpilmis/birlestirilmis sekiller)
+Varsayilan uretim anonimdir (yalniz "Ali Şimşek"; ogrenci numarasi yok).
+--teslim: proje kokundeki ekip_yerel.json ile tam adlar + numaralar; cikti teslim_cikti/ altina yazilir.
 """
-import json, os, re, sys
+import argparse, datetime, json, os, re, shutil, subprocess, sys
 from importlib.metadata import version
 import pandas as pd
 from PIL import Image
@@ -21,6 +23,30 @@ CIK = os.path.join(KOK, "ciktilar")
 GOR = os.path.join(KOK, "rapor", "_gorsel")
 os.makedirs(GOR, exist_ok=True)
 FONT = "Times New Roman"
+
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--teslim", action="store_true", help="ekip_yerel.json ile tam ekip bilgili surum (teslim_cikti/)")
+ARGS = _ap.parse_args()
+
+if ARGS.teslim:
+    _yol = os.path.join(KOK, "ekip_yerel.json")
+    if not os.path.isfile(_yol):
+        sys.exit(f"HATA: --teslim icin {_yol} bulunamadi (bkz. ekip_yerel.json bicimi: {{\"uyeler\":[{{\"ad\",\"no\",\"algoritmalar\"}}]}}).")
+    UYELER = json.load(open(_yol, encoding="utf-8"))["uyeler"]
+    CIKTI_DIZIN = os.path.join(KOK, "teslim_cikti")
+else:
+    UYELER = [{"ad": "Ali Şimşek", "no": None, "algoritmalar": ["KNN", "Karar Ağacı"]},
+              {"ad": "Ekip üyesi 2", "no": None, "algoritmalar": ["Naive Bayes", "Lojistik Regresyon"]},
+              {"ad": "Ekip üyesi 3", "no": None, "algoritmalar": ["SVM", "Random Forest"]}]
+    CIKTI_DIZIN = os.path.join(KOK, "rapor")
+os.makedirs(CIKTI_DIZIN, exist_ok=True)
+SAHIP = {a: u["ad"] for u in UYELER for a in u["algoritmalar"]}
+YAZAR_ADI = "Ali Şimşek"
+
+def kisa_ad(ad):
+    """Tablo icin: 3+ sozcuklu gercek adlari kisalt."""
+    w = ad.split()
+    return ad if len(w) < 3 or ad.startswith("Ekip") else " ".join(x[0] + "." for x in w[:-1]) + " " + w[-1]
 
 # ============================================================ VERI
 oz = json.load(open(os.path.join(CIK, "ozet.json"), encoding="utf-8"))
@@ -272,16 +298,14 @@ baslik = par("Bankacılıkta Telemarketing Sonucunun Tahmini: Dengesiz Veride SM
              align=WD_ALIGN_PARAGRAPH.CENTER, size=24, indent=0, before=0, after=8)
 for r in baslik.runs: r.font.name = FONT
 
-yaz = [("Ali Şimşek", "230205037", "KNN, Karar Ağacı"),
-       ("Bedirhan Gökberk Altakhan", "230205022", "Naive Bayes, Lojistik Regresyon"),
-       ("Arif Eren Yılmaz", "230205035", "SVM, Random Forest")]
+yaz = [(u["ad"], u["no"], ", ".join(u["algoritmalar"])) for u in UYELER]
 yt = doc.add_table(rows=1, cols=3); yt.alignment = WD_TABLE_ALIGNMENT.CENTER; yt.autofit = False
 for j, (ad, no, _) in enumerate(yaz):
     c = yt.cell(0, j); c.width = Inches((SAYFA_G - SOL - SAG) / 3)
     p = c.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.first_line_indent = Inches(0)
     p.paragraph_format.space_after = Pt(0)
     calistir(p, ad, size=11)
-    for ln, it in ((f"Öğrenci No: {no}", False), ("Yazılım Mühendisliği Bölümü", True), ("Ostim Teknik Üniversitesi", True), ("Ankara, Türkiye", True)):
+    for ln, it in (((f"Öğrenci No: {no}", False),) if no else ()) + (("Yazılım Mühendisliği Bölümü", True), ("Ostim Teknik Üniversitesi", True), ("Ankara, Türkiye", True)):
         q = c.add_paragraph(); q.alignment = WD_ALIGN_PARAGRAPH.CENTER
         q.paragraph_format.first_line_indent = Inches(0); q.paragraph_format.space_after = Pt(0)
         calistir(q, ln, size=9.5, italic=it or None)
@@ -320,7 +344,7 @@ govde("Bankalar, vadeli mevduat gibi ürünleri telefonla pazarlarken her müşt
       "edeceğini önceden öngörebilen bir model, aranacak kişi listesini daraltarak hem maliyeti hem de müşteriyi rahatsız etme riskini azaltır [1]. "
       "Bu proje, YZL 455 Makine Öğrenmesi dersi kapsamında bu problemi denetimli öğrenmeyle ikili sınıflandırma (kabul eder / etmez) olarak ele alır; "
       "veri olarak UCI deposundaki Bank Marketing veri seti kullanılmıştır [2].")
-govde(f"Problemin temel zorluğu **sınıf dengesizliğidir**: kayıtların {pct(1 - oz['yes_orani'])}'i \"no\", yalnızca {pct(oz['yes_orani'])}'i \"yes\" sınıfındadır. "
+govde(f"Problemin temel zorluğu **sınıf dengesizliğidir**: kayıtların {pct(1 - oz['yes_orani'])} kadarı \"no\", yalnızca {pct(oz['yes_orani'])} kadarı \"yes\" sınıfındadır. "
       f"Test kümesinde ({n(ntest)} kayıt) her müşteriye \"no\" diyen bir model {pct(hepsi_no_acc)} doğruluk elde eder, ancak hiçbir kabul eden müşteriyi "
       f"bulamaz (duyarlılık = 0, F1-Score = 0). Bu nedenle doğruluk tek başına yeterli bir ölçüt değildir; çalışmada asıl hedef olan \"yes\" sınıfı için "
       f"kesinlik ve duyarlılığın harmonik ortalaması olan F1-Score temel alınmıştır. Dengesizliği azaltmak için azınlık sınıfından sentetik örnek üreten "
@@ -328,7 +352,7 @@ govde(f"Problemin temel zorluğu **sınıf dengesizliğidir**: kayıtların {pct
 govde("**Katkılar.** (i) Sızıntıya yol açan duration özniteliği çıkarılmış, normalleştirme ve SMOTE işlemleri yalnızca eğitim kümesine uygulanmıştır. "
       "(ii) Ders kapsamında işlenen KNN, Karar Ağacı, Naive Bayes ve Lojistik Regresyon ile birlikte SVM ve Random Forest, her biri parametre izgarasıyla "
       "tek bir hat (pipeline) üzerinde karşılaştırılmıştır. (iii) Sonuçlar doğruluk, kesinlik, duyarlılık, F1-Score, ROC eğrisi ve AUC ile "
-      "raporlanmış, SMOTE'un etkisi algoritma bazında yorumlanmıştır. Tüm kod tek komutla yeniden çalıştırılabilir.")
+      "raporlanmış, SMOTE'un etkisi algoritma bazında yorumlanmıştır. Deney çıktıları tek komutla yeniden üretilebilir; rapor ve sunum ayrı betiklerle oluşturulur.")
 
 # ============================================================ II. LITERATUR
 baslik1("II. LİTERATÜR")
@@ -369,7 +393,7 @@ oznitelik = [["Öznitelik", "Tür", "Açıklama"],
 tablo("Bank Marketing Öznitelikleri [2]", oznitelik, [0.8, 0.75, 1.83], punto=7.5, sol_hizali=(0, 2))
 
 govde(f"Sayısal özniteliklerin ölçekleri çok farklıdır: yaş {t(VO['min']['age'], 0)}-{t(VO['max']['age'], 0)} arasındayken yıllık bakiye {n(VO['min']['balance'])} ile {n(VO['max']['balance'])} € "
-      f"arasındadır (ortalama {t(VO['mean']['balance'], 0)}, standart sapma {t(VO['std']['balance'], 0)}). pdays özniteliğinin %75'lik dilimi bile {t(VO['75%']['pdays'], 0)}'dir, yani müşterilerin büyük kısmı "
+      f"arasındadır (ortalama {t(VO['mean']['balance'], 0)}, standart sapma {t(VO['std']['balance'], 0)}). pdays özniteliğinin %75'lik dilimi bile {t(VO['75%']['pdays'], 0)} değerindedir, yani müşterilerin büyük kısmı "
       f"önceki kampanyada hiç aranmamıştır; campaign ve previous dağılımları sağa çarpıktır (campaign en fazla {t(VO['max']['campaign'], 0)}, previous en fazla {t(VO['max']['previous'], 0)}; Şekil 1). "
       f"Bu ölçek farkları, uzaklık tabanlı (KNN, SVM) ve gradyan tabanlı (Lojistik Regresyon) yöntemler için normalleştirmeyi gerekli kılar.")
 sekil(os.path.join(S, "02_sayisal_dagilimlar.png"), "Sayısal özniteliklerin dağılımları (balance, campaign, pdays ve previous için dikey eksen logaritmik).")
@@ -378,7 +402,7 @@ govde(f"İşlemler sırasıyla şöyledir. (1) **Okuma ve inceleme:** bank-full.
       f"{n(oz['veri_satir'])} dolu değer vardır (eksik değer yoktur; bazı kategorik sütunlarda \"unknown\" ayrı bir kategori olarak bırakılmıştır). "
       f"(2) **duration çıkarma:** görüşme süresi görüşme bitince bilinir ve sonucu doğrudan belirler; arama yapılmadan önce öngörü yapan gerçekçi bir modelde "
       f"kullanılamaz (veri sızıntısı) [1]. Bu yüzden sütun silinmiştir. (3) **Kodlama:** hedef yes = 1, no = 0 yapılmış; default, housing, loan 0/1'e çevrilmiş; "
-      f"{', '.join(oz['one_hot_sutunlari'])} sütunları one-hot kodlanmıştır. Sonuçta öznitelik sayısı 16'dan {oz['ozniteligi_kodlama_sonrasi']}'ye çıkmıştır "
+      f"{', '.join(oz['one_hot_sutunlari'])} sütunları one-hot kodlanmıştır. Sonuçta öznitelik sayısı 16 iken {oz['ozniteligi_kodlama_sonrasi']} olmuştur "
       f"(6 sayısal + 3 ikili + 38 one-hot). (4) **Bölme:** veri stratified (sınıf oranını koruyarak) %70 eğitim ({n(oz['egitim_boyut'])}) ve %30 test "
       f"({n(oz['test_boyut'])}) olarak ayrılmıştır (random_state = 1). (5) **Min-max normalleştirme:** x' = (x − x_min)/(x_max − x_min) ile tüm öznitelikler "
       f"[0, 1] aralığına çekilmiştir; ölçekleyici yalnızca eğitim kümesine fit edilip teste uygulanmıştır, böylece test bilgisi sızmaz. "
@@ -391,12 +415,12 @@ baslik2("C. Algoritmalar")
 govde("Altı algoritma, takım üyeleri arasında Tablo II'deki gibi paylaşılmıştır. Her algoritma için denenen parametre izgarası aynı tabloda verilmiştir; "
       "her ayar SMOTE yok ve SMOTE var koşullarında ayrı ayrı eğitilmiştir.")
 izg_tablo = [["Algoritma", "Sorumlu", "Denenen parametreler"],
-             ["KNN", "Ali Şimşek", "k = 3…10; uzaklık: Öklid, Manhattan, Chebyshev, Minkowski (p = 3)"],
-             ["Karar Ağacı", "Ali Şimşek", "derinlik: 3, 5, 7, 10, 15, sınırsız; ölçüt: gini, entropi"],
-             ["Naive Bayes", "B. G. Altakhan", "Gaussian ve Bernoulli"],
-             ["Lojistik Reg.", "B. G. Altakhan", "C = 0,01; 0,1; 1; 10"],
-             ["SVM", "A. E. Yılmaz", "çekirdek: doğrusal, rbf; C = 0,1; 1; 10"],
-             ["Random Forest", "A. E. Yılmaz", "ağaç sayısı: 50, 100, 200; derinlik: 10, sınırsız"]]
+             ["KNN", kisa_ad(SAHIP["KNN"]), "k = 3…10; uzaklık: Öklid, Manhattan, Chebyshev, Minkowski (p = 3)"],
+             ["Karar Ağacı", kisa_ad(SAHIP["Karar Ağacı"]), "derinlik: 3, 5, 7, 10, 15, sınırsız; ölçüt: gini, entropi"],
+             ["Naive Bayes", kisa_ad(SAHIP["Naive Bayes"]), "Gaussian ve Bernoulli"],
+             ["Lojistik Reg.", kisa_ad(SAHIP["Lojistik Regresyon"]), "C = 0,01; 0,1; 1; 10"],
+             ["SVM", kisa_ad(SAHIP["SVM"]), "çekirdek: doğrusal, rbf; C = 0,1; 1; 10"],
+             ["Random Forest", kisa_ad(SAHIP["Random Forest"]), "ağaç sayısı: 50, 100, 200; derinlik: 10, sınırsız"]]
 tablo("Algoritma Dağılımı ve Parametre İzgaraları", izg_tablo, [0.8, 0.85, 1.73], punto=7.5, sol_hizali=(0, 1, 2))
 
 govde("**K-En Yakın Komşu (KNN).** Cover ve Hart [8] tarafından önerilen, ayrı bir eğitim aşaması olmayan örnek tabanlı bir yöntemdir. Yeni örnek ile tüm eğitim "
@@ -404,8 +428,8 @@ govde("**K-En Yakın Komşu (KNN).** Cover ve Hart [8] tarafından önerilen, ay
       "d = √Σ(p_i − q_i)², Manhattan d = Σ|p_i − q_i|, Chebyshev d = max|p_i − q_i| ve Minkowski d = (Σ|p_i − q_i|^r)^(1/r) (r = 1 Manhattan, r = 2 Öklid; burada r = 3). "
       "Uzaklık tabanlı olduğu için normalleştirme gerekir. Hız için her uzaklık ve koşul için 10 komşu bir kez bulunmuş, k = 3…10 sonuçları bu listenin ilk k elemanından "
       "türetilmiştir (KNeighborsClassifier ile aynı sonuç; eşitlikte sınıf 0 seçilir).")
-govde("**Karar Ağacı.** Veri, her düğümde bir özniteliğin eşik değerine göre dallara ayrılır. ID3/C4.5 entropiye dayanır: H(T) = −Σ p_i log₂ p_i, kazanç ölçütü "
-      "= H(T) − H(X,T) en büyük olan öznitelik seçilir. CART ise Gini safsızlığını kullanır: Gini = 1 − Σ p_i² [4]. Derinlik sınırsız bırakıldığında ağaç eğitim "
+govde("**Karar Ağacı.** Veri, her düğümde bir özniteliğin eşik değerine göre dallara ayrılır. ID3/C4.5 entropiye dayanır: H(T) = −Σ p_i log₂ p_i; ID3'te bilgi kazancı "
+      "Kazanç(T, X) = H(T) − H(T|X) = H(T) − Σ_v (|T_v|/|T|)·H(T_v) en büyük olan öznitelik seçilir. C4.5 ise bu kazancı bölünme bilgisine bölen kazanç oranını (gain ratio) kullanır. CART ise Gini safsızlığını kullanır: Gini = 1 − Σ p_i² [4]. Derinlik sınırsız bırakıldığında ağaç eğitim "
       "verisini ezberler (aşırı uyum, overfitting); bu yüzden derinlik sınırı denenmiştir.")
 govde("**Naive Bayes.** Bayes teoremi ve öznitelikler sınıf verildiğinde bağımsızdır varsayımıyla P(y|x) ∝ P(y) Π P(x_i|y) hesaplanır. Gaussian sürümü sürekli "
       "öznitelikleri normal dağılım, Bernoulli sürümü ikili öznitelikleri Bernoulli dağılımı varsayar [4]. Denenecek hiperparametresi yoktur; iki sürüm karşılaştırılmıştır.")
@@ -430,7 +454,7 @@ denklem("F1 = 2 · Kesinlik · Duyarlılık / (Kesinlik + Duyarlılık)")
 govde("Kesinlik, \"yes\" denen müşterilerin gerçekten kabul eden oranıdır; duyarlılık, kabul edenlerin ne kadarının bulunduğudur; ikisi arasında ters orantı vardır ve F1-Score "
       "bunların harmonik ortalamasıdır. **ROC eğrisi**, öngörü eşiği değiştirilirken Yanlış Pozitif Oranı (YP/(YP + DN)) karşısında Doğru Pozitif Oranı'nı (duyarlılık) çizer; "
       "**eğri altında kalan alan (AUC)** eşikten bağımsız bir sıralama başarısı ölçüsüdür (0,5 = rastgele; 0,5-0,7 zayıf; 0,7-0,8 kabul edilebilir; 0,8-0,9 mükemmel). "
-      "Tablolarda doğruluk, \"yes\" sınıfı kesinliği, duyarlılığı ve F1-Score değeri ile iki ortalamalı F1 verilmiştir: **makro F1** iki sınıfın F1 değerinin düz ortalaması, "
+      "Tablolarda genel doğruluk ile \"yes\" sınıfı için kesinlik, duyarlılık ve F1-Score, ayrıca iki ortalamalı F1 verilmiştir: **makro F1** iki sınıfın F1 değerinin düz ortalaması, "
       "**ağırlıklı F1** ise sınıfların destek (örnek sayısı) ağırlıklı ortalamasıdır [4]; dengesiz veride ağırlıklı F1 çoğunluk sınıfından, makro F1 ise her iki sınıftan eşit pay alır. "
       "En iyi ayar, parametre izgarası içinde \"yes\" sınıfı F1-Score değeri en yüksek olan ayar olarak seçilmiştir.")
 
@@ -485,12 +509,12 @@ for m in ["GaussianNB", "BernoulliNB"]:
 for c in [0.01, 0.1, 1, 10]:
     a = dl[(dl.smote == False) & (dl.C == c)].iloc[0]; b = dl[(dl.smote == True) & (dl.C == c)].iloc[0]
     sat.append([f"Lojistik, C = {str(c).replace('.', ',')}", t(a.f1_yes), t(b.f1_yes), t(a.roc_auc), t(b.roc_auc)])
-tablo("Naive Bayes ve Lojistik Regresyon Parametre Denemeleri", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
+TN_NBLR = tablo("Naive Bayes ve Lojistik Regresyon Parametre Denemeleri", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
 rn, rnv = R("Naive Bayes", False), R("Naive Bayes", True)
 rl, rlv = R("Lojistik Regresyon", False), R("Lojistik Regresyon", True)
-govde(f"Naive Bayes'te Gaussian sürümü her iki koşulda da Bernoulli'den iyidir (SMOTE yok: {t(rn.f1_yes)}). Lojistik Regresyon'da C değeri sonucu çok az değiştirir; "
+govde(f"Naive Bayes'te (Tablo {ROMA[TN_NBLR]}) Gaussian sürümü her iki koşulda da Bernoulli'den iyidir (SMOTE yok: {t(rn.f1_yes)}). Lojistik Regresyon'da C değeri sonucu çok az değiştirir; "
       f"SMOTE yokken C = 10 ({t(rl.f1_yes)}), SMOTE varken C = 0,1 ({t(rlv.f1_yes)}) en iyisidir. SMOTE'suz lojistik regresyon yüksek doğruluk ({t(rl.accuracy)}) ve kesinlik "
-      f"({t(rl.precision_yes)}) verir, fakat duyarlılığı yalnızca {t(rl.recall_yes)}'dir.")
+      f"({t(rl.precision_yes)}) verir, fakat duyarlılığı yalnızca {t(rl.recall_yes)} düzeyindedir (Tablo {ROMA[TN_NBLR]}).")
 
 # ---- SVM ve RF
 baslik2("D. SVM ve Random Forest")
@@ -500,21 +524,21 @@ for k in ["linear", "rbf"]:
     for c in [0.1, 1, 10]:
         a = ds[(ds.smote == False) & (ds.kernel == k) & (ds.C == c)].iloc[0]; b = ds[(ds.smote == True) & (ds.kernel == k) & (ds.C == c)].iloc[0]
         sat.append([f"{'doğrusal' if k == 'linear' else 'rbf'}, C = {str(c).replace('.', ',')}", t(a.f1_yes), t(b.f1_yes), t(a.roc_auc), t(b.roc_auc)])
-tablo(f"SVM Parametre Denemeleri ({n(oz['svm_egitim_ornek'])} Satırlık Alt Örneklem)", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
+TN_SVM = tablo(f"SVM Parametre Denemeleri ({n(oz['svm_egitim_ornek'])} Satırlık Alt Örneklem)", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
 sat = [["Ağaç sayısı, derinlik", "F1 yok", "F1 var", "AUC yok", "AUC var"]]
 for ne in [50, 100, 200]:
     for md in [10, None]:
         a = dr[(dr.smote == False) & (dr.n_estimators == ne) & (dr.md == str(md))].iloc[0]
         b = dr[(dr.smote == True) & (dr.n_estimators == ne) & (dr.md == str(md))].iloc[0]
         sat.append([f"{ne}, {'10' if md else 'sınırsız'}", t(a.f1_yes), t(b.f1_yes), t(a.roc_auc), t(b.roc_auc)])
-tablo("Random Forest Parametre Denemeleri", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
+TN_RF = tablo("Random Forest Parametre Denemeleri", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
 rs, rsv = R("SVM", False), R("SVM", True)
 lin_yok = ds[(ds.smote == False) & (ds.kernel == "linear")].f1_yes
 lin_var = ds[(ds.smote == True) & (ds.kernel == "linear") & (ds.C == 10)].iloc[0]
 sekil(G["svm"], "SVM: çekirdek ve C'ye göre F1-Score (üst: SMOTE yok, alt: SMOTE var; 8 000 satırlık alt örneklem).")
-govde(f"SVM'de (Şekil 5) SMOTE'suz koşulda doğrusal çekirdek C'den bağımsız olarak aynı F1 değerini ({t(lin_yok.iloc[0])}) verir; en iyisi {ayar_metni(rs)} ({t(rs.f1_yes)}). "
+govde(f"SVM'de (Şekil 5, Tablo {ROMA[TN_SVM]}) SMOTE'suz koşulda doğrusal çekirdek C'den bağımsız olarak aynı F1 değerini ({t(lin_yok.iloc[0])}) verir; en iyisi {ayar_metni(rs)} ({t(rs.f1_yes)}). "
       f"SMOTE'lu koşulda en iyisi {ayar_metni(rsv)} ({t(rsv.f1_yes)}), doğrusal çekirdek ise yüksek duyarlılık ({t(lin_var.recall_yes)}) ve düşük doğruluk ({t(lin_var.accuracy)}) verir (C = 10). SMOTE'lu SVM'in AUC değeri "
-      f"({t(rsv.roc_auc)}) SMOTE'suz değerden ({t(rs.roc_auc)}) belirgin biçimde yüksektir. Random Forest'ta en iyi ayarlar SMOTE yokken {ayar_metni(rf_y)} "
+      f"({t(rsv.roc_auc)}) SMOTE'suz değerden ({t(rs.roc_auc)}) belirgin biçimde yüksektir. Random Forest'ta (Tablo {ROMA[TN_RF]}) en iyi ayarlar SMOTE yokken {ayar_metni(rf_y)} "
       f"(F1 = {t(rf_y.f1_yes)}), SMOTE varken {ayar_metni(rf_v)} (F1 = {t(rf_v.f1_yes)}) olmuştur. Ağaç sayısı sonucu çok az etkilemiş; SMOTE'lu koşulda derinlik 10 sınırı sınırsız derinliğe göre "
       f"belirgin biçimde daha iyi F1 vermiştir (aşırı uyumu azaltır).")
 
@@ -534,8 +558,8 @@ sat = [["Algoritma", "SMOTE yok ayarı", "SMOTE var ayarı", "Süre (sn)"]]
 for ad in SIRA:
     a, b = R(ad, False), R(ad, True)
     sat.append([KISA.get(ad, ad), ayar_metni(a), ayar_metni(b), "—*" if ad == "KNN" else f"{t(a.sure_sn, 2)} / {t(b.sure_sn, 2)}"])
-tablo("Seçilen En İyi Ayarlar ve Eğitim Süresi (yok / var). *KNN süresi önbellekteki komşulardan türetildiği için karşılaştırılamaz", sat, [0.7, 1.05, 1.0, 0.63], punto=7, sol_hizali=(0, 1, 2))
-govde("Süreler tek bir çalıştırmaya (ciktilar/) aittir; makineye ve çalıştırmaya göre birkaç yüzde değişebilir, başarım ölçütleri ise random_state=1 ile birebir tekrarlanır.")
+TN_AYAR = tablo("Seçilen En İyi Ayarlar ve Eğitim Süresi (yok / var). *KNN süresi önbellekteki komşulardan türetildiği için karşılaştırılamaz", sat, [0.7, 1.05, 1.0, 0.63], punto=7, sol_hizali=(0, 1, 2))
+govde(f"Seçilen ayarlar ve eğitim süreleri Tablo {ROMA[TN_AYAR]}'dedir. Süreler tek bir çalıştırmaya (ciktilar/) aittir; makineye ve çalıştırmaya göre birkaç yüzde değişebilir, başarım ölçütleri ise random_state=1 ile birebir tekrarlanır.")
 
 # ---- Classification report
 rap = open(os.path.join(CIK, "raporlar", "RandomForest_SMOTE_var.txt"), encoding="utf-8").read()
@@ -549,7 +573,9 @@ for ln in rap.splitlines():
     elif ln.strip().startswith(("macro avg", "weighted avg")):
         pc = ln.split(); ad = "makro ort." if pc[0] == "macro" else "ağırlıklı ort."
         sat.append([ad, t(float(pc[2])), t(float(pc[3])), t(float(pc[4])), n(pc[5])])
-tablo(f"En İyi Modelin (Random Forest, SMOTE var, {ayar_metni(rf_v)}) classification_report Çıktısı", sat, [0.95, 0.6, 0.65, 0.6, 0.58], punto=7.5)
+TN_REP = tablo(f"En İyi Modelin (Random Forest, SMOTE var, {ayar_metni(rf_v)}) classification_report Çıktısı", sat, [0.95, 0.6, 0.65, 0.6, 0.58], punto=7.5)
+yes_r = next(x for x in sat if x[0] == "yes")
+govde(f"En iyi modelin sınıf bazlı sonuçları Tablo {ROMA[TN_REP]}'dedir: \"yes\" sınıfı için kesinlik {yes_r[1]}, duyarlılık {yes_r[2]}, F1 {yes_r[3]}.")
 DOSYA = {"KNN": "KNN", "Karar Ağacı": "KararAgaci", "Naive Bayes": "NaiveBayes", "Lojistik Regresyon": "LojistikRegresyon", "SVM": "SVM", "Random Forest": "RandomForest"}
 sat = [["Model", "DP", "YN", "YP", "DN"]]
 for ad in SIRA:
@@ -559,10 +585,10 @@ for ad in SIRA:
         sat.append([f"{KISA.get(ad, ad)} ({'var' if sm else 'yok'})"] + [n(v) for v in c])
 TN_CM = tablo(f"Test Kümesinde Karışıklık Matrisi Değerleri (\"yes\" pozitif sınıf; toplam {n(ntest)})", sat, [1.38, 0.5, 0.5, 0.5, 0.5], punto=7.5)
 dp, yn, yp, dn = cm("RandomForest", True)
-govde(f"Tüm modellerin karışıklık matrisi değerleri Tablo {ROMA[TN_CM]}'dadır. En iyi modelin matrisi Şekil 6'nın sol üst kutusundadır: DP = {n(dp)}, YN = {n(yn)}, YP = {n(yp)}, DN = {n(dn)}. Yani \"yes\" diyen {n(dp + yp)} müşterinin {n(dp)}'i "
-      f"gerçekten kabul etmiş (kesinlik {t(dp / (dp + yp))}), kabul eden {n(dp + yn)} müşterinin {n(dp)}'i bulunmuştur (duyarlılık {t(dp / (dp + yn))}). "
+govde(f"Tüm modellerin karışıklık matrisi değerleri Tablo {ROMA[TN_CM]}'dadır. En iyi modelin matrisi Şekil 6'nın sol üst kutusundadır: DP = {n(dp)}, YN = {n(yn)}, YP = {n(yp)}, DN = {n(dn)}. Yani \"yes\" diyen {n(dp + yp)} müşteriden {n(dp)} tanesi "
+      f"gerçekten kabul etmiş (kesinlik {t(dp / (dp + yp))}), kabul eden {n(dp + yn)} müşteriden {n(dp)} tanesi bulunmuştur (duyarlılık {t(dp / (dp + yn))}). "
       f"Şekil 6 ve 7'deki diğer kutular SMOTE'un etkisini gösterir: aynı algoritma SMOTE'suz iken kabul edenlerin çoğunu kaçırır, "
-      f"Lojistik Regresyon (SMOTE'suz) kabul edenlerin yalnızca {pct(rl.recall_yes, 0)}'ini bulur.")
+      f"Lojistik Regresyon (SMOTE'suz) kabul edenlerin yalnızca {pct(rl.recall_yes, 0)} kadarını bulur.")
 sekil(G["cm"], "Karışıklık matrisleri (satır: gerçek, sütun: öngörülen). Sol üst: Random Forest, SMOTE var; sağ üst: Random Forest, SMOTE yok; sol alt: Lojistik Regresyon, SMOTE yok; sağ alt: KNN, SMOTE var.")
 sekil(G["cm2"], "Karışıklık matrisleri (devam). Sol üst: Naive Bayes, SMOTE yok; sağ üst: Naive Bayes, SMOTE var; sol alt: SVM, SMOTE yok; sağ alt: SVM, SMOTE var.")
 sekil(os.path.join(S, "08_f1_karsilastirma.png"), "Algoritmalara göre \"yes\" sınıfı F1-Score değeri: SMOTE öncesi ve sonrası.")
@@ -596,22 +622,24 @@ govde(f"**SMOTE'un etkisi.** Tablo {ROMA[TN_DELTA]}'a göre SMOTE, {len(artan)} 
       f"{t(rl.recall_yes)} → {t(rlv.recall_yes)}), kesinlik ve doğruluk düşer (Lojistik Regresyon doğruluğu {t(rl.accuracy)} → {t(rlv.accuracy)}). Model azınlık sınıfını daha sık \"yes\" "
       f"diye öngörür; daha çok kabul eden müşteri bulunur ama daha çok gereksiz arama yapılır. Hangi dengenin istendiği bankanın arama maliyetine bağlıdır. "
       f"{', '.join(azalan)}'te SMOTE F1-Score değerini azaltmıştır ({t(R('Naive Bayes', False).f1_yes)} → {t(R('Naive Bayes', True).f1_yes)}). "
-      f"Olası açıklama (kanıtlanmamış bir yorumdur): Naive Bayes SMOTE'suz koşulda zaten duyarlılığı ({t(rn.recall_yes)}) diğer SMOTE'suz modellerden yüksektir, çünkü bağımsızlık varsayımı "
-      f"ve normal dağılım varsayımı olasılıkları sınıf önselinden bağımsız biçimde çarpıtır; SMOTE önseli eşitleyip sentetik örnekler eklediğinde karar sınırı \"yes\" yönüne fazla kayar, "
-      f"duyarlılık {t(rnv.recall_yes)}'e çıkarken kesinlik {t(rn.precision_yes)}'ten {t(rnv.precision_yes)}'e düşer. AUC ise eşikten bağımsızdır ve SMOTE ile çok değişmemiştir "
-      f"(ör. Random Forest {t(ra.roc_auc)} → {t(rb.roc_auc)}); yani SMOTE çoğunlukla sıralama yeteneğini değil, karar eşiğinin konumunu değiştirir. "
-      f"SVM bunun tek istisnasıdır ({t(rs.roc_auc)} → {t(rsv.roc_auc)}); bunda SMOTE'un 8 000 satırlık alt örneklemin azınlık sınıfını güçlendirmesinin payı olabilir.")
+      f"Bu düşüş için olası bir açıklama (kanıtlanmamış bir yorumdur): SMOTE sınıf önselini dengeleyerek GaussianNB'nin \"yes\" öngörü sayısını artırmış olabilir; "
+      f"gözlenen değişim de buna uygundur: duyarlılık {t(rn.recall_yes)} → {t(rnv.recall_yes)} artmış, kesinlik {t(rn.precision_yes)} → {t(rnv.precision_yes)} düşmüş, sonuçta F1 azalmıştır. "
+      f"AUC ise eşikten bağımsızdır ve SMOTE ile çok değişmemiştir "
+      f"(ör. Random Forest {t(ra.roc_auc)} → {t(rb.roc_auc)}); karar eşiği 0,5'te sabit olduğundan SMOTE, eğitim dağılımını değiştirerek modelin skorlarını ve karar sınırını etkiler. "
+f"SVM bunun tek istisnasıdır ({t(rs.roc_auc)} → {t(rsv.roc_auc)}); bunda SMOTE'un 8 000 satırlık alt örneklemin azınlık sınıfını güçlendirmesinin payı olabilir.")
 lift = rb.precision_yes / oz["yes_orani"]
-govde(f"**İş açısından yorum.** Rastgele aranan müşterilerin %{t(oz['yes_orani'] * 100, 1)}'i teklifi kabul eder. En iyi modelin \"yes\" dediği müşterilerde bu oran {pct(rb.precision_yes)}'dir "
-      f"(yaklaşık {t(lift, 1)} kat artış), yani aynı sayıda arama çok daha verimli olur. Karşılığında kabul eden müşterilerin {pct(1 - rb.recall_yes)}'i listenin dışında kalır. "
+govde(f"**İş açısından yorum.** Rastgele aranan müşterilerin %{t(oz['yes_orani'] * 100, 1)} kadarı teklifi kabul eder. En iyi modelin \"yes\" dediği müşterilerde bu oran {pct(rb.precision_yes)} olur "
+      f"(yaklaşık {t(lift, 1)} kat artış), yani aynı sayıda arama çok daha verimli olur. Karşılığında kabul eden müşterilerin {pct(1 - rb.recall_yes)} kadarı listenin dışında kalır. "
       f"Bu ödünleşim, SMOTE'un duyarlılık artırıp kesinlik düşürmesinin bir yansımasıdır.")
+en_acc = K.loc[K.accuracy.idxmax()]
 govde(f"**Neden yalnız doğruluk yetmez.** Test kümesinde her müşteriye \"no\" diyen model {pct(hepsi_no_acc)} doğruluğa ulaşır ama F1-Score = 0'dır. Bunun yanında SMOTE'suz Random Forest "
-      f"(doğruluk {t(ra.accuracy)}) ile SMOTE'lu Random Forest (doğruluk {t(rb.accuracy)}) karşılaştırıldığında doğruluk düşerken F1-Score {t(ra.f1_yes)}'den {t(rb.f1_yes)}'e çıkar. "
-      f"Dengesiz veride model seçimi doğruluğa göre yapılsaydı pratikte kabul eden müşteriyi bulmayan bir model seçilirdi.")
+      f"(doğruluk {t(ra.accuracy)}) ile SMOTE'lu Random Forest (doğruluk {t(rb.accuracy)}) karşılaştırıldığında doğruluk düşerken F1-Score {t(ra.f1_yes)} değerinden {t(rb.f1_yes)} değerine çıkar. "
+      f"Yalnızca doğruluğa bakmak düşük duyarlılıklı modelleri ödüllendirir: her şeye \"no\" diyen taban model {pct(hepsi_no_acc)} doğruluğa sahiptir ama F1 = 0'dır; "
+      f"en yüksek doğruluklu model ({en_acc.algoritma}, {en_acc.smote}; doğruluk {t(en_acc.accuracy)}) kabul eden müşterilerin yalnızca {pct(en_acc.recall_yes)} kadarını bulur (Tablo {ROMA[TN_TOPLU]}).")
 auc = K.roc_auc
 zayif = int((auc < 0.7).sum()); kabul = int(((auc >= 0.7) & (auc < 0.8)).sum()); muk = int((auc >= 0.8).sum())
 sure_en = K[K.algoritma != "KNN"].sort_values("sure_sn")
-govde(f"**AUC ve maliyet.** Ders notlarındaki AUC aralıklarına göre 12 modelin {zayif}'si zayıf (AUC < 0,7), {kabul}'si kabul edilebilir (0,7 ≤ AUC < 0,8), {muk}'si mükemmel (AUC ≥ 0,8) kategorisindedir; "
+govde(f"**AUC ve maliyet.** Ders notlarındaki AUC aralıklarına göre 12 modelin dağılımı şöyledir: {zayif} zayıf (AUC < 0,7), {kabul} kabul edilebilir (0,7 ≤ AUC < 0,8), {muk} mükemmel (AUC ≥ 0,8); "
       f"hiçbir model üstün (≥ 0,9) değildir. Bu, duration olmadan tahminin zor olduğunu gösterir. Eğitim süresi bakımından Lojistik Regresyon ve Naive Bayes en hızlılardır "
       f"(en iyi ayarlarda {t(R('Lojistik Regresyon', False).sure_sn, 2)} sn ve {t(R('Naive Bayes', False).sure_sn, 2)} sn); SVM, yalnızca {n(oz['svm_egitim_ornek'])} örnekle bile "
       f"{t(R('SVM', False).sure_sn, 1)}-{t(R('SVM', True).sure_sn, 1)} sn ile en yavaş olandır ve eğitim süresi örnek sayısıyla hızla arttığından tam eğitim kümesinde (SMOTE'lu {n(oz['smote_sonrasi_egitim']['no'] * 2)} örnek) çok daha uzun sürerdi. "
@@ -620,9 +648,11 @@ govde(f"**Sınırlamalar.** (i) En iyi parametreler doğrudan test kümesindeki 
       f"veya çapraz doğrulama (cross validation) ile seçim yapıp testi yalnızca bir kez kullanmaktır. (ii) Tek bir eğitim/test bölünmesi (random_state = 1) kullanıldığı için sonuçların "
       f"değişkenliği ölçülmemiştir. (iii) SVM yalnızca {n(oz['svm_egitim_ornek'])} örnekle eğitilmiştir. (iv) Parametre izgaraları küçüktür; Naive Bayes dışındaki bazı algoritmalarda yalnızca birkaç "
       f"ayar denenmiştir ve eşik değeri 0,5'te sabit bırakılmıştır. (v) Moro vd. [1] aynı problemde NN ile AUC = 0,80 elde etmiştir; veri sürümleri farklı olduğu için doğrudan karşılaştırma "
-      f"yapılamaz, ancak bizim en yüksek AUC değerimiz ({t(K.roc_auc.max())}) kabul edilebilir aralıktadır.")
+      f"yapılamaz, ancak bizim en yüksek AUC değerimiz ({t(K.roc_auc.max())}) kabul edilebilir aralıktadır. "
+      f"(vi) SMOTE, one-hot kodlanmış ikili sütunlara da uygulandığından sentetik örneklerin bir kısmında bu sütunlar 0/1 dışı değer alır (geçersiz kategori birleşimleri); "
+      f"kategorik öznitelikler için SMOTE-NC (SMOTENC) daha uygundur [3].")
 govde("**Gelecek çalışma.** Çapraz doğrulama ve ayrı doğrulama kümesi ile parametre seçimi, tekrarlı bölünmelerle güven aralığı, eşik değerinin F1 veya maliyet ölçütüne göre ayarlanması, "
-      "sınıf ağırlıklandırma ve diğer yeniden örnekleme yöntemleriyle (ör. ADASYN, aşağı örnekleme) karşılaştırma ve gradyan artırma gibi topluluk yöntemleri denenebilir. "
+      "sınıf ağırlıklandırma ve diğer yeniden örnekleme yöntemleriyle (ör. ADASYN, aşağı örnekleme), kategorik özniteliklerde SMOTENC kullanımının karşılaştırılması ve gradyan artırma gibi topluluk yöntemleri denenebilir. "
       "Sonuç olarak, bu veride en iyi dengeyi SMOTE'lu Random Forest sağlamıştır; ancak tüm modellerde pozitif sınıf F1 değeri 0,5'in altında kalmış, öznitelikler yalnızca "
       "arama öncesi bilgilerle sınırlandığında problem zordur.")
 
@@ -655,8 +685,66 @@ for tip, txt in (("begin", None), (None, " PAGE "), ("end", None)):
         e = OxmlElement("w:instrText"); e.set(qn("xml:space"), "preserve"); e.text = txt
     r._r.append(e)
 
-doc.core_properties.title = "YZL 455 Proje Raporu"
-doc.core_properties.author = "Ali Şimşek, Bedirhan Gökberk Altakhan, Arif Eren Yılmaz"
-cikti = os.path.join(KOK, "rapor", "YZL455_Proje_Raporu.docx")
+_simdi = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)  # OOXML: UTC
+cp = doc.core_properties
+cp.title = "Bankacılıkta Telemarketing Sonucunun Tahmini: Altı Sınıflandırma Algoritmasının Karşılaştırması"
+cp.subject = "YZL 455 Makine Öğrenmesi dönem projesi"
+cp.author = YAZAR_ADI; cp.last_modified_by = YAZAR_ADI
+cp.comments = ""; cp.keywords = "makine öğrenmesi, SMOTE, sınıflandırma"
+cp.created = _simdi; cp.modified = _simdi; cp.revision = 1
+cikti = os.path.join(CIKTI_DIZIN, "YZL455_Proje_Raporu.docx")
 doc.save(cikti)
 print("Kaydedildi:", cikti)
+
+# ============================================================ PDF
+PS_WORD = r"""
+param([string]$Girdi, [string]$Cikti)
+$ErrorActionPreference = 'Stop'
+$w = $null; $d = $null
+try {
+  $w = New-Object -ComObject Word.Application
+  $w.Visible = $false; $w.DisplayAlerts = 0
+  $d = $w.Documents.Open($Girdi, $false, $true)
+  $d.SaveAs2($Cikti, 17)
+} finally {
+  if ($d) { try { $d.Close() } catch {} }
+  if ($d) { try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($d) } catch {} }
+  if ($w) {
+    try { $w.Quit() } catch {}
+    try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($w) } catch {}
+  }
+  [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+}
+"""
+
+def pdf_uret(docx_yol):
+    pdf_yol = os.path.splitext(docx_yol)[0] + ".pdf"
+    if os.path.exists(pdf_yol):
+        os.remove(pdf_yol)
+    if shutil.which("powershell.exe"):
+        ps1 = os.path.join(GOR, "_word_pdf.ps1")
+        open(ps1, "w", encoding="utf-8-sig").write(PS_WORD)
+        try:
+            r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps1, docx_yol, pdf_yol],
+                               capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                print("UYARI: Word ile PDF uretilemedi:", (r.stderr or r.stdout).strip()[:300])
+        except subprocess.TimeoutExpired:
+            print("UYARI: Word PDF donusumu zaman asimina ugradi (180 sn); Word acik kalmis olabilir, kontrol edin.")
+        finally:
+            try: os.remove(ps1)
+            except OSError: pass
+    if not os.path.exists(pdf_yol):
+        soffice = shutil.which("soffice") or shutil.which("libreoffice")
+        if soffice:
+            try:
+                subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", os.path.dirname(docx_yol), docx_yol],
+                               capture_output=True, timeout=180)
+            except subprocess.TimeoutExpired:
+                print("UYARI: soffice zaman asimina ugradi.")
+    if os.path.exists(pdf_yol):
+        print("Kaydedildi:", pdf_yol)
+    else:
+        print("UYARI: PDF uretilemedi (Word/soffice yok ya da hata); yalniz DOCX yazildi.")
+
+pdf_uret(cikti)

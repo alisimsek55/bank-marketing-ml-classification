@@ -2,9 +2,9 @@ LojistikRegresyon | SMOTE var | en iyi: C=0.1
 
               precision    recall  f1-score   support
 
-          no     0.9390    0.7724    0.8476     11977
-         yes     0.2656    0.6213    0.3721      1587
+          no   0.938997  0.772397  0.847588     11977
+         yes   0.265625  0.621298  0.372146      1587
 
-    accuracy                         0.7547     13564
-   macro avg     0.6023    0.6968    0.6099     13564
-weighted avg     0.8602    0.7547    0.7920     13564
+    accuracy                       0.754718     13564
+   macro avg   0.602311  0.696848  0.609867     13564
+weighted avg   0.860212  0.754718  0.791961     13564
