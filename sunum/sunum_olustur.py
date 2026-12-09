@@ -233,7 +233,7 @@ metin(s, "SMOTE yok yolu da vardır: ön işlemeden doğrudan modele gidilir ve 
 
 # ---------------------------------------------------------------- 4 veri seti
 s = yeni("Veri Seti: UCI Bank Marketing")
-metin(s, ["- Kaynak: Moro, Rita ve Cortez (UCI, 2012); makale: Moro vd. (2014). Lisans CC BY 4.0.",
+metin(s, ["- Kaynak: Moro, Rita ve Cortez (UCI, 2014); makale: Moro vd. (2014). Lisans CC BY 4.0.",
           f"- {tam(ozet['veri_satir'])} satır, 16 öznitelik + hedef (y).",
           "- Portekizli bir bankanın telefonla pazarlama kampanyaları.",
           f"- Sınıf dağılımı: no {tam(tum_no)} ({yuzde(tum_no / ozet['veri_satir'])}), "
@@ -340,7 +340,8 @@ for algo in ALGO:
         vg.add((1 if a0[key] >= a1[key] else 2, j))
     tablo(s, ol, 0.5, 4.2, 7.3, [1.9, 1.5, 1.4, 1.6, 1, 1.4, 1.4], satir_h=0.42, pt=12, vurgu=vg)
     metin(s, ["Doğruluk/Kesinlik/Duyarlılık/F1: yes sınıfı için. Sarı: iki koşuldan iyi olan.",
-              f"Süre (s): yok {sy(a0['sure_sn'], 2)}, var {sy(a1['sure_sn'], 2)}."],
+              f"Süre (s): yok {sy(a0['sure_sn'], 2)}, var {sy(a1['sure_sn'], 2)}. "
+              "Süreler tek çalıştırmaya aittir; birkaç yüzde değişebilir, başarım ölçütleri birebir tekrarlanır."],
           0.5, 5.6, 7.3, 0.8, 12)
     # sag: karisiklik matrisleri
     dk = DOSYA[algo]
@@ -431,7 +432,7 @@ s = yeni("Teşekkürler, Sorular?")
 metin(s, [("Kaynaklar", True),
           "[1] S. Moro, P. Cortez ve P. Rita, \"A data-driven approach to predict the success of bank "
           "telemarketing,\" Decision Support Systems, c. 62, ss. 22-31, 2014.",
-          "[2] S. Moro, P. Rita ve P. Cortez, \"Bank Marketing,\" UCI Machine Learning Repository, 2012. "
+          "[2] S. Moro, P. Rita ve P. Cortez, \"Bank Marketing,\" UCI Machine Learning Repository, 2014. "
           "doi: 10.24432/C5K306.",
           "[3] N. V. Chawla, K. W. Bowyer, L. O. Hall ve W. P. Kegelmeyer, \"SMOTE: Synthetic minority "
           "over-sampling technique,\" J. Artif. Intell. Res., c. 16, ss. 321-357, 2002."],

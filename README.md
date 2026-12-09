@@ -24,7 +24,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python main.py
 ```
-Toplam süre yaklaşık 3 dakika. Tüm çıktılar `ciktilar/` altına yazılır (`random_state=1`, tekrarlanabilir). Linux/macOS'ta `.venv/bin/python` kullanın. Sunumu yeniden üretmek için: `.venv\Scripts\python sunum\sunum_olustur.py`.
+Toplam süre yaklaşık 3 dakika. Süreler tek bir çalıştırmaya (`ciktilar/`) aittir; makineye ve çalıştırmaya göre birkaç yüzde değişebilir, başarım ölçütleri ise `random_state=1` ile birebir tekrarlanır. Tüm çıktılar `ciktilar/` altına yazılır (`random_state=1`, tekrarlanabilir). Linux/macOS'ta `.venv/bin/python` kullanın. Sunumu yeniden üretmek için: `.venv\Scripts\python sunum\sunum_olustur.py`.
 
 ## Yöntem
 `duration` çıkarıldı (veri sızıntısı) → one-hot kodlama (47 öznitelik) → %70/%30 stratified bölme (eğitim 31 647, test 13 564) → Min-Max ölçekleyici yalnız eğitime fit → SMOTE yalnız eğitime (yes 3 702 → 27 945) → 6 algoritma × {SMOTE yok, SMOTE var}. Her algoritma için parametre denemesi yapıldı (`ciktilar/denemeler/`), en iyi ayar pozitif sınıf F1'ine göre seçildi.

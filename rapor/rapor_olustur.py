@@ -445,7 +445,7 @@ toplam_ayar = sum(len(DEN[a][DEN[a].smote == False]) for a in DEN)
 govde(f"Altı algoritma için toplam {toplam_ayar} parametre ayarı, her biri SMOTE yok ve SMOTE var olmak üzere, yani {2 * toplam_ayar} model eğitilmiş ve değerlendirilmiştir "
       f"(KNN {len(DEN['KNN'][DEN['KNN'].smote == False])}, Karar Ağacı {len(DEN['KararAgaci'][DEN['KararAgaci'].smote == False])}, Naive Bayes {len(DEN['NaiveBayes'][DEN['NaiveBayes'].smote == False])}, "
       f"Lojistik Regresyon {len(DEN['LojistikRegresyon'][DEN['LojistikRegresyon'].smote == False])}, SVM {len(DEN['SVM'][DEN['SVM'].smote == False])}, Random Forest {len(DEN['RandomForest'][DEN['RandomForest'].smote == False])} ayar). "
-      f"Tüm modeller aynı eğitim ve test kümelerini kullanır; her ayar için doğruluk, kesinlik, duyarlılık, F1-Score, AUC, makro F1 ve ağırlıklı F1 hesaplanmış, "
+      f"Tüm modeller aynı test kümesinde ({n(oz['test_boyut'])} satır) değerlendirilir; SVM eğitimi hız nedeniyle {n(oz['svm_egitim_ornek'])} satırlık stratified alt örneklemle yapılmıştır. Her ayar için doğruluk, kesinlik, duyarlılık, F1-Score, AUC, makro F1 ve ağırlıklı F1 hesaplanmış, "
       f"\"yes\" sınıfı F1-Score değeri en yüksek ayar o algoritmanın en iyi ayarı sayılmıştır. Aşağıda önce algoritma bazında parametre denemeleri, sonra toplu karşılaştırma verilmiştir. "
       f"Tüm F1 değerleri test kümesinde \"yes\" sınıfı içindir; \"yok\" ve \"var\" SMOTE koşullarını gösterir.")
 
@@ -535,6 +535,7 @@ for ad in SIRA:
     a, b = R(ad, False), R(ad, True)
     sat.append([KISA.get(ad, ad), ayar_metni(a), ayar_metni(b), "—*" if ad == "KNN" else f"{t(a.sure_sn, 2)} / {t(b.sure_sn, 2)}"])
 tablo("Seçilen En İyi Ayarlar ve Eğitim Süresi (yok / var). *KNN süresi önbellekteki komşulardan türetildiği için karşılaştırılamaz", sat, [0.7, 1.05, 1.0, 0.63], punto=7, sol_hizali=(0, 1, 2))
+govde("Süreler tek bir çalıştırmaya (ciktilar/) aittir; makineye ve çalıştırmaya göre birkaç yüzde değişebilir, başarım ölçütleri ise random_state=1 ile birebir tekrarlanır.")
 
 # ---- Classification report
 rap = open(os.path.join(CIK, "raporlar", "RandomForest_SMOTE_var.txt"), encoding="utf-8").read()
@@ -629,7 +630,7 @@ govde("**Gelecek çalışma.** Çapraz doğrulama ve ayrı doğrulama kümesi il
 baslik1("KAYNAKÇA")
 kaynak = [
     "S. Moro, P. Cortez, and P. Rita, \"A data-driven approach to predict the success of bank telemarketing,\" __Decision Support Systems__, vol. 62, pp. 22–31, 2014, doi: 10.1016/j.dss.2014.03.001.",
-    "S. Moro, P. Rita, and P. Cortez, \"Bank Marketing,\" UCI Machine Learning Repository, 2012, doi: 10.24432/C5K306.",
+    "S. Moro, P. Rita, and P. Cortez, \"Bank Marketing,\" UCI Machine Learning Repository, 2014, doi: 10.24432/C5K306.",
     "N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer, \"SMOTE: Synthetic minority over-sampling technique,\" __Journal of Artificial Intelligence Research__, vol. 16, pp. 321–357, 2002, doi: 10.1613/jair.953.",
     "F. Pedregosa et al., \"Scikit-learn: Machine learning in Python,\" __Journal of Machine Learning Research__, vol. 12, pp. 2825–2830, 2011.",
     "G. Lemaître, F. Nogueira, and C. K. Aridas, \"Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,\" __Journal of Machine Learning Research__, vol. 18, no. 17, pp. 1–5, 2017.",

@@ -164,6 +164,13 @@ izg = [dict(k=k, uzaklik=u) for k in range(3, 11) for u in ["euclidean", "manhat
 # k=3..10 sonuçları bu sıralı komşu listesinin ilk k elemanından çıkarılır (KNeighborsClassifier ile aynı sonuç;
 # eşitlikte sklearn gibi 0 sınıfı seçilir).
 KNN_ONBELLEK = {}
+# DİKKAT (KNN hızlandırma sınıfı): KNNk, fit'e verilen X'i yalnız komşuları bir kez bulmak için kullanır;
+# komşular yukarıdaki sabit test kümesi (Xte_s) için hesaplanır ve predict(X) verilen X'i yok sayıp önbellekten döner.
+# Amaç: k=3..10 için komşuları bir kez bulup tekrar kullanmak (~12 dk -> saniyeler).
+# Bu yüzden YALNIZ bu projedeki sabit test kümesi için geçerlidir; başka veride kullanılmamalıdır.
+# Sonuçların sklearn KNeighborsClassifier ile birebir aynı olduğu bağımsız denetimde doğrulandı
+# (ör. SMOTE'suz k=5 Öklid F1=0,319; SMOTE'lu k=10 Manhattan F1=0,368).
+# Genel kullanımda doğrudan KNeighborsClassifier kullanılmalıdır.
 class KNNk:
     def __init__(self, k, uzaklik): self.k, self.uzaklik = k, uzaklik
     def fit(self, X, y):
