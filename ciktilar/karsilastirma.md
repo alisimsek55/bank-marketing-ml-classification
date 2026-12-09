@@ -1,16 +1,22 @@
 | algoritma | smote | en_iyi_parametre | accuracy | precision_yes | recall_yes | f1_yes | roc_auc | f1_macro | f1_weighted | sure_sn |
 |---|---|---|---|---|---|---|---|---|---|---|
-| KNN | SMOTE yok | k=5, uzaklik=minkowski_p3 | 0.8861692716012975 | 0.5312046444121916 | 0.23062381852551986 | 0.3216168717047452 | 0.6920248161002139 | 0.629744537574568 | 0.8657697844329768 | 0.016502857208251953 |
-| KNN | SMOTE var | k=10, uzaklik=manhattan | 0.8086847537599529 | 0.3 | 0.4763705103969754 | 0.3681519357195033 | 0.7091474001918927 | 0.6277143849571845 | 0.8265387618061603 | 0.016448020935058594 |
-| Karar Ağacı | SMOTE yok | max_depth=15, criterion=gini | 0.8861692716012975 | 0.5258724428399518 | 0.2753623188405797 | 0.36145574855252277 | 0.6769616560284969 | 0.6494854622973055 | 0.8701157133890405 | 0.15784716606140137 |
-| Karar Ağacı | SMOTE var | max_depth=10, criterion=gini | 0.8358153936891772 | 0.33983983983983984 | 0.42785129174543163 | 0.3788005578800558 | 0.7031461372166848 | 0.6421038426319958 | 0.8437936928658986 | 0.24402093887329102 |
-| Naive Bayes | SMOTE yok | model=GaussianNB | 0.8437776467118844 | 0.35590465872156013 | 0.41398865784499056 | 0.3827556073405185 | 0.7357119945133234 | 0.6466637289709556 | 0.848816883183595 | 0.047608375549316406 |
-| Naive Bayes | SMOTE var | model=GaussianNB | 0.7937923916248895 | 0.2860678925035361 | 0.5097668557025835 | 0.3664779161947905 | 0.7246998408365035 | 0.6216662904621203 | 0.8171401336232494 | 0.058030128479003906 |
-| Lojistik Regresyon | SMOTE yok | C=10 | 0.8919935122382778 | 0.641860465116279 | 0.17391304347826086 | 0.2736737729300942 | 0.7651277529989612 | 0.6076664034098124 | 0.8635041673942028 | 0.07612156867980957 |
-| Lojistik Regresyon | SMOTE var | C=0.1 | 0.7547183721616042 | 0.265625 | 0.6212980466288595 | 0.372145687865635 | 0.7591246486452531 | 0.6098668793902365 | 0.7919608914766867 | 0.1112062931060791 |
-| SVM | SMOTE yok | kernel=rbf, C=10 | 0.8856531996461221 | 0.5248618784530387 | 0.23944549464398235 | 0.32886196451752486 | 0.6791167528142446 | 0.6331822414762344 | 0.8662910351654847 | 5.188651084899902 |
-| SVM | SMOTE var | kernel=rbf, C=0.1 | 0.7699056325567679 | 0.2702216896345117 | 0.5683679899180845 | 0.36629441624365483 | 0.7470073785088718 | 0.6128639130716089 | 0.8017357113643282 | 20.009851694107056 |
-| Random Forest | SMOTE yok | n_estimators=200, max_depth=None | 0.8929519315836036 | 0.6146010186757216 | 0.22810333963453056 | 0.3327205882352941 | 0.7777582679341454 | 0.6372644300586537 | 0.8705444740386528 | 1.3865025043487549 |
-| Random Forest | SMOTE var | n_estimators=200, max_depth=10 | 0.8383957534650546 | 0.3666813574261789 | 0.5242596093257719 | 0.4315352697095436 | 0.7765493766433974 | 0.6686724131290929 | 0.8503190454004815 | 1.6966423988342285 |
+| KNN | SMOTE yok | k=5, uzaklik=minkowski_p3 | 0.886 | 0.531 | 0.231 | 0.322 | 0.692 | 0.630 | 0.866 | 0.028 |
+| KNN | SMOTE var | k=10, uzaklik=manhattan | 0.809 | 0.300 | 0.476 | 0.368 | 0.709 | 0.628 | 0.827 | 0.032 |
+| KNN | SMOTENC | k=10, uzaklik=manhattan | 0.766 | 0.249 | 0.495 | 0.332 | 0.702 | 0.595 | 0.797 | 0.035 |
+| Karar Ağacı | SMOTE yok | max_depth=15, criterion=gini | 0.886 | 0.526 | 0.275 | 0.361 | 0.677 | 0.649 | 0.870 | 0.153 |
+| Karar Ağacı | SMOTE var | max_depth=10, criterion=gini | 0.836 | 0.340 | 0.428 | 0.379 | 0.703 | 0.642 | 0.844 | 0.242 |
+| Karar Ağacı | SMOTENC | max_depth=10, criterion=gini | 0.853 | 0.374 | 0.382 | 0.378 | 0.708 | 0.647 | 0.854 | 0.219 |
+| Naive Bayes | SMOTE yok | model=GaussianNB | 0.844 | 0.356 | 0.414 | 0.383 | 0.736 | 0.647 | 0.849 | 0.047 |
+| Naive Bayes | SMOTE var | model=GaussianNB | 0.794 | 0.286 | 0.510 | 0.366 | 0.725 | 0.622 | 0.817 | 0.058 |
+| Naive Bayes | SMOTENC | model=BernoulliNB | 0.690 | 0.211 | 0.603 | 0.313 | 0.720 | 0.556 | 0.743 | 0.051 |
+| Lojistik Regresyon | SMOTE yok | C=10 | 0.892 | 0.642 | 0.174 | 0.274 | 0.765 | 0.608 | 0.864 | 0.074 |
+| Lojistik Regresyon | SMOTE var | C=0.1 | 0.755 | 0.266 | 0.621 | 0.372 | 0.759 | 0.610 | 0.792 | 0.110 |
+| Lojistik Regresyon | SMOTENC | C=0.01 | 0.715 | 0.224 | 0.583 | 0.323 | 0.722 | 0.571 | 0.761 | 0.088 |
+| SVM | SMOTE yok | kernel=rbf, C=10 | 0.886 | 0.525 | 0.239 | 0.329 | 0.679 | 0.633 | 0.866 | 4.895 |
+| SVM | SMOTE var | kernel=rbf, C=0.1 | 0.770 | 0.270 | 0.568 | 0.366 | 0.747 | 0.613 | 0.802 | 18.978 |
+| SVM | SMOTENC | kernel=rbf, C=1 | 0.765 | 0.249 | 0.500 | 0.332 | 0.702 | 0.595 | 0.796 | 14.507 |
+| Random Forest | SMOTE yok | n_estimators=200, max_depth=None | 0.893 | 0.615 | 0.228 | 0.333 | 0.778 | 0.637 | 0.871 | 0.975 |
+| Random Forest | SMOTE var | n_estimators=200, max_depth=10 | 0.838 | 0.367 | 0.524 | 0.432 | 0.777 | 0.669 | 0.850 | 1.093 |
+| Random Forest | SMOTENC | n_estimators=100, max_depth=10 | 0.804 | 0.309 | 0.543 | 0.393 | 0.762 | 0.638 | 0.826 | 0.544 |
 
-Notlar: En iyi ayar test seti pozitif sınıf F1'ine göre seçildi (iyimser yanlılık sınırlaması). SVM eğitimi 8000 satırlık stratified alt örneklemle yapıldı; test seti tam (13564 satır). SVM ROC-AUC decision_function ile hesaplandı. duration sütunu veri sızıntısı nedeniyle çıkarıldı.
+Notlar: En iyi ayar test seti pozitif sınıf F1'ine göre seçildi (iyimser yanlılık sınırlaması). SVM eğitimi 8000 satırlık stratified alt örneklemle yapıldı; test seti tam (13564 satır). SVM ROC-AUC decision_function ile hesaplandı. duration sütunu veri sızıntısı nedeniyle çıkarıldı. SMOTENC: kategorik sütunlar one-hot öncesi ham hâlde, sayısal sütunlar aynı MinMaxScaler ile; standart SMOTE'un sentetik satırlarının %62.3'inde 0/1 dışı kategorik değer var, SMOTENC'te hiç yok.

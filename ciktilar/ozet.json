@@ -38,6 +38,28 @@
     "no": 7064,
     "yes": 7064
   },
+  "smotenc_kategorik_sutunlar": [
+    "job",
+    "marital",
+    "education",
+    "contact",
+    "month",
+    "poutcome",
+    "default",
+    "housing",
+    "loan"
+  ],
+  "smotenc_sonrasi_egitim": {
+    "no": 27945,
+    "yes": 27945
+  },
+  "sentetik_satir_sayisi": 24243,
+  "smote_gecersiz_sentetik_orani": 0.6226539619684033,
+  "smotenc_gecersiz_sentetik_orani": 0.0,
+  "svm_ornek_smotenc_sonrasi": {
+    "no": 7064,
+    "yes": 7064
+  },
   "en_iyi_sonuclar": [
     {
       "algoritma": "KNN",
@@ -50,7 +72,7 @@
       "roc_auc": 0.6920248161002139,
       "f1_macro": 0.629744537574568,
       "f1_weighted": 0.8657697844329768,
-      "sure_sn": 0.016502857208251953
+      "sure_sn": 0.0282137393951416
     },
     {
       "algoritma": "KNN",
@@ -63,7 +85,20 @@
       "roc_auc": 0.7091474001918927,
       "f1_macro": 0.6277143849571845,
       "f1_weighted": 0.8265387618061603,
-      "sure_sn": 0.016448020935058594
+      "sure_sn": 0.03232169151306152
+    },
+    {
+      "algoritma": "KNN",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "k=10, uzaklik=manhattan",
+      "accuracy": 0.7664405780005898,
+      "precision_yes": 0.24928639391056137,
+      "recall_yes": 0.4952741020793951,
+      "f1_yes": 0.33164556962025316,
+      "roc_auc": 0.7017713903338888,
+      "f1_macro": 0.5950705961376235,
+      "f1_weighted": 0.7968537003484372,
+      "sure_sn": 0.03537893295288086
     },
     {
       "algoritma": "Karar Ağacı",
@@ -76,7 +111,7 @@
       "roc_auc": 0.6769616560284969,
       "f1_macro": 0.6494854622973055,
       "f1_weighted": 0.8701157133890405,
-      "sure_sn": 0.15784716606140137
+      "sure_sn": 0.15292692184448242
     },
     {
       "algoritma": "Karar Ağacı",
@@ -89,7 +124,20 @@
       "roc_auc": 0.7031461372166848,
       "f1_macro": 0.6421038426319958,
       "f1_weighted": 0.8437936928658986,
-      "sure_sn": 0.24402093887329102
+      "sure_sn": 0.2415766716003418
+    },
+    {
+      "algoritma": "Karar Ağacı",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "max_depth=10, criterion=gini",
+      "accuracy": 0.8528457682099676,
+      "precision_yes": 0.3738433066008637,
+      "recall_yes": 0.3818525519848771,
+      "f1_yes": 0.3778054862842893,
+      "roc_auc": 0.7081080735556006,
+      "f1_macro": 0.6471803351153887,
+      "f1_weighted": 0.8535209926909656,
+      "sure_sn": 0.2189319133758545
     },
     {
       "algoritma": "Naive Bayes",
@@ -102,7 +150,7 @@
       "roc_auc": 0.7357119945133234,
       "f1_macro": 0.6466637289709556,
       "f1_weighted": 0.848816883183595,
-      "sure_sn": 0.047608375549316406
+      "sure_sn": 0.04738044738769531
     },
     {
       "algoritma": "Naive Bayes",
@@ -115,7 +163,20 @@
       "roc_auc": 0.7246998408365035,
       "f1_macro": 0.6216662904621203,
       "f1_weighted": 0.8171401336232494,
-      "sure_sn": 0.058030128479003906
+      "sure_sn": 0.058364152908325195
+    },
+    {
+      "algoritma": "Naive Bayes",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "model=BernoulliNB",
+      "accuracy": 0.6899882040695959,
+      "precision_yes": 0.2111650485436893,
+      "recall_yes": 0.6030245746691871,
+      "f1_yes": 0.3127962085308057,
+      "roc_auc": 0.7197761262541695,
+      "f1_macro": 0.5563219464282854,
+      "f1_weighted": 0.7428622307658566,
+      "sure_sn": 0.05132031440734863
     },
     {
       "algoritma": "Lojistik Regresyon",
@@ -128,7 +189,7 @@
       "roc_auc": 0.7651277529989612,
       "f1_macro": 0.6076664034098124,
       "f1_weighted": 0.8635041673942028,
-      "sure_sn": 0.07612156867980957
+      "sure_sn": 0.07425332069396973
     },
     {
       "algoritma": "Lojistik Regresyon",
@@ -141,7 +202,20 @@
       "roc_auc": 0.7591246486452531,
       "f1_macro": 0.6098668793902365,
       "f1_weighted": 0.7919608914766867,
-      "sure_sn": 0.1112062931060791
+      "sure_sn": 0.11005330085754395
+    },
+    {
+      "algoritma": "Lojistik Regresyon",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "C=0.01",
+      "accuracy": 0.7147596579180183,
+      "precision_yes": 0.22386253630203293,
+      "recall_yes": 0.5828607435412728,
+      "f1_yes": 0.3234831264207029,
+      "roc_auc": 0.7220852148933429,
+      "f1_macro": 0.5713823684791637,
+      "f1_weighted": 0.7612727492656136,
+      "sure_sn": 0.08762121200561523
     },
     {
       "algoritma": "SVM",
@@ -154,7 +228,7 @@
       "roc_auc": 0.6791167528142446,
       "f1_macro": 0.6331822414762344,
       "f1_weighted": 0.8662910351654847,
-      "sure_sn": 5.188651084899902
+      "sure_sn": 4.8945136070251465
     },
     {
       "algoritma": "SVM",
@@ -167,7 +241,20 @@
       "roc_auc": 0.7470073785088718,
       "f1_macro": 0.6128639130716089,
       "f1_weighted": 0.8017357113643282,
-      "sure_sn": 20.009851694107056
+      "sure_sn": 18.978428840637207
+    },
+    {
+      "algoritma": "SVM",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "kernel=rbf, C=1",
+      "accuracy": 0.7652609849601887,
+      "precision_yes": 0.24913603518693056,
+      "recall_yes": 0.49968494013862635,
+      "f1_yes": 0.33249475890985325,
+      "roc_auc": 0.702043335632952,
+      "f1_macro": 0.595042441625067,
+      "f1_weighted": 0.7961535020357918,
+      "sure_sn": 14.506661653518677
     },
     {
       "algoritma": "Random Forest",
@@ -180,7 +267,7 @@
       "roc_auc": 0.7777582679341454,
       "f1_macro": 0.6372644300586537,
       "f1_weighted": 0.8705444740386528,
-      "sure_sn": 1.3865025043487549
+      "sure_sn": 0.9748153686523438
     },
     {
       "algoritma": "Random Forest",
@@ -193,14 +280,28 @@
       "roc_auc": 0.7765493766433974,
       "f1_macro": 0.6686724131290929,
       "f1_weighted": 0.8503190454004815,
-      "sure_sn": 1.6966423988342285
+      "sure_sn": 1.0925562381744385
+    },
+    {
+      "algoritma": "Random Forest",
+      "smote": "SMOTENC",
+      "en_iyi_parametre": "n_estimators=100, max_depth=10",
+      "accuracy": 0.8042612798584489,
+      "precision_yes": 0.3086021505376344,
+      "recall_yes": 0.5425330812854442,
+      "f1_yes": 0.3934201507882111,
+      "roc_auc": 0.761733329566399,
+      "f1_macro": 0.6383609918373389,
+      "f1_weighted": 0.8259852426852036,
+      "sure_sn": 0.5441148281097412
     }
   ],
-  "sure_sn": 184.5,
+  "sure_sn": 292.2,
   "notlar": [
     "duration sızıntı nedeniyle çıkarıldı",
     "min-max scaler yalnız eğitime fit",
     "SMOTE yalnız eğitime",
+    "SMOTENC yalnız eğitime; kategorik sütunlar one-hot öncesi ham hâlde, sayısal sütunlar aynı MinMaxScaler ile",
     "en iyi ayar test F1'ine göre seçildi (sınırlama)",
     "SVM 8000 satırlık stratified alt örneklemle eğitildi; AUC decision_function ile"
   ]

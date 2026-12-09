@@ -3,7 +3,7 @@
 Tek komut:  .venv\\Scripts\\python main.py
 
 Bölümler (kim hangi algoritmayı anlatır):
-  Ortak: veri okuma, ön işleme, SMOTE, değerlendirme
+  Ortak: veri okuma, ön işleme, SMOTE / SMOTENC, değerlendirme
   Ali Şimşek                : KNN + Karar Ağacı
   Ekip üyesi 2              : Naive Bayes + Lojistik Regresyon
   Ekip üyesi 3              : SVM + Random Forest
@@ -12,7 +12,7 @@ SINIRLAMA (dürüst not): Hiperparametre "en iyi" seçimi test setindeki pozitif
 göre yapılıyor (ders akışı böyle istendi). Bu, test sonuçlarına hafif iyimser yanlılık katar;
 doğru yöntem ayrı bir doğrulama kümesi / çapraz doğrulamadır.
 """
-import json, os, time, warnings
+import hashlib, json, os, time, warnings
 import numpy as np, pandas as pd
 import matplotlib
 matplotlib.use("Agg")
@@ -29,7 +29,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import ConvergenceWarning
-from imblearn.over_sampling import SMOTE
+from imblearn.over_sampling import SMOTE, SMOTENC
 
 # Yalnız beklenen, zararsız uyarılar hedefli süzülür (genel bastırma yok):
 # - seaborn'un palette'i hue'suz kullanma FutureWarning'i: yalnız görünüm, sonuçları etkilemez.
@@ -82,9 +82,11 @@ plt.suptitle("Kategorik öznitelik dağılımları"); kaydet("03_kategorik_dagil
 df = df.drop(columns=["duration"])
 y = (df["y"] == "yes").astype(int)          # yes=1, no=0
 X = df.drop(columns=["y"])
-for c in ["default", "housing", "loan"]:     # ikili yes/no sütunları 0/1
+IKILI = ["default", "housing", "loan"]
+for c in IKILI:                              # ikili yes/no sütunları 0/1
     X[c] = (X[c] == "yes").astype(int)
 kat = X.select_dtypes(include=["object", "string"]).columns.tolist()
+Xham = X.copy()                              # one-hot ÖNCESİ hâli (SMOTENC kategorikleri buradan alır)
 X = pd.get_dummies(X, columns=kat, dtype=int)  # one-hot
 ozet["ozniteligi_kodlama_sonrasi"] = int(X.shape[1])
 ozet["one_hot_sutunlari"] = kat
@@ -113,15 +115,66 @@ Xsv_sm, ysv_sm = SMOTE(random_state=RS).fit_resample(Xsv, ysv)
 ozet["svm_egitim_ornek"] = SVM_ORNEK
 ozet["svm_ornek_sinif"] = {"no": int((ysv == 0).sum()), "yes": int((ysv == 1).sum())}
 ozet["svm_ornek_smote_sonrasi"] = {"no": int((ysv_sm == 0).sum()), "yes": int((ysv_sm == 1).sum())}
-EGITIM = {False: (Xtr_s, ytr.values), True: (Xtr_sm, ytr_sm.values)}
-EGITIM_SVM = {False: (Xsv, ysv.values), True: (Xsv_sm, ysv_sm.values)}
+
+# ------------------------------------------------------------------ 5b. SMOTENC (yalnız eğitim)
+# NEDEN EKLENDİ: Standart SMOTE bütün sütunları sayı sayar; one-hot ve ikili sütunlarda da iki komşunun
+# arasında ara değer üretir (ör. job_admin.=0,4; housing=0,3). Böyle bir müşteri gerçekte olamaz ve
+# sentetik satırların büyük kısmında bu sorun var (oran aşağıda ölçülüp ozet.json'a yazılır).
+# SMOTENC (Chawla vd., 2002) sayısal sütunlarda yine ara değer üretir, kategorik sütunlarda ise komşuların
+# en sık görülen kategorisini seçer. Bu yüzden kategorik sütunları one-hot ÖNCESİ (ham) hâlde alır.
+KATEGORIK_HAM = kat + IKILI                   # SMOTENC'e kategorik diye verilen ham sütunlar
+SAYISAL = [c for c in Xham.columns if c not in KATEGORIK_HAM]   # age, balance, day, campaign, pdays, previous
+KAT_IDX = [i for i, c in enumerate(Xtr.columns) if c not in SAYISAL]   # one-hot + ikili sütunların konumu
+Xtr_s_df = pd.DataFrame(Xtr_s, columns=Xtr.columns, index=Xtr.index)  # ölçekli eğitim, özgün satır etiketleriyle
+
+def gecersiz_oran(X_yeni, n_ozgun):
+    """Sentetik satırların (ilk n_ozgun özgün satırdan sonrakiler) yüzde kaçında one-hot/ikili bir sütun 0/1 dışında."""
+    s = X_yeni[n_ozgun:][:, KAT_IDX]
+    return float(np.mean(~np.isin(s, [0, 1]).all(axis=1)))
+
+def smotenc_uygula(Xs_df, yv):
+    """Xs_df: ölçekli, one-hot'lu eğitim satırları. Dönüş: aynı sütun düzeninde SMOTENC'li eğitim verisi (numpy)."""
+    # 1) Karma tablo: sayısal sütunlar mevcut MinMaxScaler ile ölçeklenmiş hâliyle (aynı min/max),
+    #    kategorik sütunlar ham hâliyle (job="admin.", housing=0/1 ...)
+    karma = pd.DataFrame({c: (Xs_df[c] if c in SAYISAL else Xham.loc[Xs_df.index, c]) for c in Xham.columns})
+    # 2) SMOTENC: özgün satırlar başta kalır, sentetik satırlar sona eklenir
+    Xr, yr = SMOTENC(categorical_features=KATEGORIK_HAM, k_neighbors=5, random_state=RS).fit_resample(karma, yv)
+    # 3) Mevcut one-hot şemasına dönüş: aynı sütunlar, aynı sıra (sentetikte hiç çıkmayan kategori = 0)
+    Xoh = pd.get_dummies(Xr, columns=kat, dtype=int)
+    assert set(Xoh.columns) <= set(Xtr.columns), "SMOTENC çıktısında beklenmeyen sütun"
+    Xn = Xoh.reindex(columns=Xtr.columns, fill_value=0).to_numpy(dtype=float)
+    # 4) Kontroller: özgün satırlar birebir korunmuş; one-hot/ikili sütunlar kesin 0/1;
+    #    her kategorik grupta (job, marital, ...) satır başına tam bir tane 1
+    assert np.array_equal(Xn[:len(Xs_df)], Xs_df.to_numpy()), "SMOTENC özgün satırları değiştirdi"
+    assert np.isin(Xn[:, KAT_IDX], [0, 1]).all(), "SMOTENC çıktısında 0/1 dışı kategorik değer var"
+    for g in kat:
+        gi = [i for i, c in enumerate(Xtr.columns) if c.startswith(g + "_")]
+        assert (Xn[:, gi].sum(axis=1) == 1).all(), f"{g} grubunda satır başına tam bir 1 yok"
+    return Xn, np.asarray(yr)
+
+Xtr_nc, ytr_nc = smotenc_uygula(Xtr_s_df, ytr)
+ozet["smotenc_kategorik_sutunlar"] = KATEGORIK_HAM
+ozet["smotenc_sonrasi_egitim"] = {"no": int((ytr_nc == 0).sum()), "yes": int((ytr_nc == 1).sum())}
+ozet["sentetik_satir_sayisi"] = int(len(ytr_sm) - len(ytr))
+ozet["smote_gecersiz_sentetik_orani"] = gecersiz_oran(Xtr_sm, len(ytr))      # standart SMOTE (~%62)
+ozet["smotenc_gecersiz_sentetik_orani"] = gecersiz_oran(Xtr_nc, len(ytr))    # SMOTENC (0 olmalı)
+# SVM: aynı 8000 satırlık alt örneklem üzerinde SMOTENC (ysv'nin satır etiketleriyle ham satırlar bulunur)
+Xsv_df = Xtr_s_df.loc[ysv.index]
+assert np.array_equal(Xsv_df.to_numpy(), Xsv)
+Xsv_nc, ysv_nc = smotenc_uygula(Xsv_df, ysv)
+ozet["svm_ornek_smotenc_sonrasi"] = {"no": int((ysv_nc == 0).sum()), "yes": int((ysv_nc == 1).sum())}
+
+# Üç eğitim koşulu (test seti hepsinde aynı, dokunulmaz)
+KOSULLAR = ["SMOTE yok", "SMOTE var", "SMOTENC"]
+EGITIM = {"SMOTE yok": (Xtr_s, ytr.values), "SMOTE var": (Xtr_sm, ytr_sm.values), "SMOTENC": (Xtr_nc, ytr_nc)}
+EGITIM_SVM = {"SMOTE yok": (Xsv, ysv.values), "SMOTE var": (Xsv_sm, ysv_sm.values), "SMOTENC": (Xsv_nc, ysv_nc)}
 
 # ------------------------------------------------------------------ DEĞERLENDİRME
 def skor(m, X):
     return m.predict_proba(X)[:, 1] if hasattr(m, "predict_proba") else m.decision_function(X)
 
-def degerlendir(model, veri, smote):
-    Xe, ye = veri[smote]
+def degerlendir(model, veri, kosul):
+    Xe, ye = veri[kosul]
     t = time.time(); model.fit(Xe, ye)
     pred = model.predict(Xte_s); s = skor(model, Xte_s)
     return dict(accuracy=accuracy_score(yte, pred), precision_yes=precision_score(yte, pred, zero_division=0),
@@ -129,28 +182,28 @@ def degerlendir(model, veri, smote):
                 roc_auc=roc_auc_score(yte, s), f1_macro=f1_score(yte, pred, average="macro"),
                 f1_weighted=f1_score(yte, pred, average="weighted"), sure_sn=time.time()-t), pred, s
 
-SONUC = {}   # (algoritma, smote) -> dict(en iyi)
+SONUC = {}   # (algoritma, koşul) -> dict(en iyi)
 ROC = {}
 def deneme_calistir(algo, izgara, uret, veri):
-    """izgara: [(param_dict)], uret(param)->model. Her ayar SMOTE'suz ve SMOTE'lu denenir."""
+    """izgara: [(param_dict)], uret(param)->model. Her ayar üç koşulda denenir: SMOTE yok, SMOTE var, SMOTENC."""
     satirlar = []
-    for sm in (False, True):
+    for kosul in KOSULLAR:
         en = None
         for p in izgara:
-            met, pred, s = degerlendir(uret(p), veri, sm)
-            satirlar.append({"smote": sm, **{k: str(v) for k, v in p.items()}, **met})
+            met, pred, s = degerlendir(uret(p), veri, kosul)
+            satirlar.append({"smote": kosul, **{k: str(v) for k, v in p.items()}, **met})
             if en is None or met["f1_yes"] > en[0]["f1_yes"]: en = (met, p, pred, s)
         met, p, pred, s = en
-        SONUC[(algo, sm)] = dict(en_iyi_parametre=", ".join(f"{k}={v}" for k, v in p.items()), **met)
-        ROC[(algo, sm)] = roc_curve(yte, s)[:2]
-        etiket = "SMOTE_var" if sm else "SMOTE_yok"
+        SONUC[(algo, kosul)] = dict(en_iyi_parametre=", ".join(f"{k}={v}" for k, v in p.items()), **met)
+        ROC[(algo, kosul)] = roc_curve(yte, s)[:2]
+        etiket = kosul.replace(" ", "_")          # dosya adı: SMOTE_yok / SMOTE_var / SMOTENC
         plt.figure(figsize=(4.5, 3.8))
         sns.heatmap(confusion_matrix(yte, pred), annot=True, fmt="d", cmap="Blues",
                     xticklabels=["no", "yes"], yticklabels=["no", "yes"])
-        plt.title(f"{algo} - {'SMOTE var' if sm else 'SMOTE yok'}"); plt.xlabel("Tahmin"); plt.ylabel("Gerçek")
+        plt.title(f"{algo} - {kosul}"); plt.xlabel("Tahmin"); plt.ylabel("Gerçek")
         plt.tight_layout(); plt.savefig(os.path.join(CIK, "confusion", f"{algo}_{etiket}.png"), dpi=150); plt.close()
         with open(os.path.join(CIK, "raporlar", f"{algo}_{etiket}.txt"), "w", encoding="utf-8") as f:
-            f.write(f"{algo} | {'SMOTE var' if sm else 'SMOTE yok'} | en iyi: {SONUC[(algo, sm)]['en_iyi_parametre']}\n\n")
+            f.write(f"{algo} | {kosul} | en iyi: {SONUC[(algo, kosul)]['en_iyi_parametre']}\n\n")
             f.write(classification_report(yte, pred, target_names=["no", "yes"], digits=6))
     d = pd.DataFrame(satirlar); d.to_csv(os.path.join(CIK, "denemeler", f"{algo}.csv"), index=False, encoding="utf-8")
     print(f"[{time.time()-T0:6.0f} sn] {algo} bitti", flush=True)
@@ -160,16 +213,16 @@ ETIKET = {"max_depth": "Maksimum derinlik (max_depth)", "criterion": "Bölme öl
           "kernel": "Çekirdek (kernel)"}   # ısı haritasında görünen eksen etiketleri (diğerleri zaten anlaşılır)
 
 def isi_haritasi(d, satir, sutun, baslik, ad):
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
-    for a, sm in zip(ax, (False, True)):
-        t = d[d.smote == sm].pivot(index=satir, columns=sutun, values="f1_yes").astype(float)
-        sns.heatmap(t, annot=True, fmt=".3f", cmap="viridis", ax=a); a.set_title("SMOTE var" if sm else "SMOTE yok")
+    fig, ax = plt.subplots(1, 3, figsize=(18, 4.5))
+    for a, kosul in zip(ax, KOSULLAR):
+        t = d[d.smote == kosul].pivot(index=satir, columns=sutun, values="f1_yes").astype(float)
+        sns.heatmap(t, annot=True, fmt=".3f", cmap="viridis", ax=a); a.set_title(kosul)
         a.set_ylabel(ETIKET.get(satir, satir)); a.set_xlabel(ETIKET.get(sutun, sutun))
     plt.suptitle(baslik); kaydet(ad)
 
 # ------------------------------------------------------------------ ALİ: KNN
 izg = [dict(k=k, uzaklik=u) for k in range(3, 11) for u in ["euclidean", "manhattan", "chebyshev", "minkowski_p3"]]
-# Hız için: her (uzaklık, SMOTE) çifti için test noktalarının en yakın 10 komşusu BİR kez bulunur;
+# Hız için: her (uzaklık, koşul) çifti için test noktalarının en yakın 10 komşusu BİR kez bulunur;
 # k=3..10 sonuçları bu sıralı komşu listesinin ilk k elemanından çıkarılır (KNeighborsClassifier ile aynı sonuç;
 # eşitlikte sklearn gibi 0 sınıfı seçilir).
 KNN_ONBELLEK = {}
@@ -183,7 +236,10 @@ KNN_ONBELLEK = {}
 class KNNk:
     def __init__(self, k, uzaklik): self.k, self.uzaklik = k, uzaklik
     def fit(self, X, y):
-        self.anahtar = (self.uzaklik, len(y))
+        # Önbellek anahtarı: uzaklık + eğitim verisinin parmak izi. "SMOTE var" ve "SMOTENC" aynı satır
+        # sayısına sahip olduğundan yalnız len(y) yetmez; verinin özeti (sha1) koşulları ayırır.
+        iz = hashlib.sha1(np.ascontiguousarray(X).tobytes() + np.ascontiguousarray(y).tobytes()).hexdigest()
+        self.anahtar = (self.uzaklik, len(y), iz)
         if self.anahtar not in KNN_ONBELLEK:
             kw = dict(metric="minkowski", p=3) if self.uzaklik == "minkowski_p3" else dict(metric=self.uzaklik)
             m = KNeighborsClassifier(n_neighbors=10, n_jobs=-1, **kw).fit(X, y)
@@ -231,8 +287,8 @@ d = deneme_calistir("RandomForest", izg, lambda p: RandomForestClassifier(random
 ADLAR = {"KNN": "KNN", "KararAgaci": "Karar Ağacı", "NaiveBayes": "Naive Bayes",
          "LojistikRegresyon": "Lojistik Regresyon", "SVM": "SVM", "RandomForest": "Random Forest"}
 rows = []
-for (a, sm), r in SONUC.items():
-    rows.append({"algoritma": ADLAR[a], "smote": "SMOTE var" if sm else "SMOTE yok", **r})
+for (a, kosul), r in SONUC.items():
+    rows.append({"algoritma": ADLAR[a], "smote": kosul, **r})
 K = pd.DataFrame(rows)
 # csv/ozet tam hassasiyetli; yuvarlama yalnız gösterimde (md) bir kez, 3 basamak
 K.to_csv(os.path.join(CIK, "karsilastirma.csv"), index=False, encoding="utf-8")
@@ -242,29 +298,32 @@ for c in K.columns:
 with open(os.path.join(CIK, "karsilastirma.md"), "w", encoding="utf-8") as f:
     cols = list(K.columns)
     f.write("| " + " | ".join(cols) + " |\n|" + "---|"*len(cols) + "\n")
-    for _, r in K.iterrows(): f.write("| " + " | ".join(str(r[c]) for c in cols) + " |\n")
+    for _, r in Kg.iterrows(): f.write("| " + " | ".join(str(r[c]) for c in cols) + " |\n")
     f.write(f"\nNotlar: En iyi ayar test seti pozitif sınıf F1'ine göre seçildi (iyimser yanlılık sınırlaması). "
             f"SVM eğitimi {SVM_ORNEK} satırlık stratified alt örneklemle yapıldı; test seti tam ({len(yte)} satır). "
-            f"SVM ROC-AUC decision_function ile hesaplandı. duration sütunu veri sızıntısı nedeniyle çıkarıldı.\n")
+            f"SVM ROC-AUC decision_function ile hesaplandı. duration sütunu veri sızıntısı nedeniyle çıkarıldı. "
+            f"SMOTENC: kategorik sütunlar one-hot öncesi ham hâlde, sayısal sütunlar aynı MinMaxScaler ile; "
+            f"standart SMOTE'un sentetik satırlarının %{100*ozet['smote_gecersiz_sentetik_orani']:.1f}'inde 0/1 dışı kategorik değer var, SMOTENC'te hiç yok.\n")
 
 plt.figure(figsize=(10, 5.5))
-sns.barplot(data=K, x="algoritma", y="f1_yes", hue="smote", palette=["#4c72b0", "#dd8452"])
-plt.title("Algoritmalara göre pozitif sınıf (yes) F1: SMOTE öncesi ve sonrası"); plt.xlabel("Algoritma"); plt.ylabel("F1 (yes)")
-plt.xticks(rotation=15); plt.legend(title="")
+sns.barplot(data=K, x="algoritma", y="f1_yes", hue="smote", hue_order=KOSULLAR, palette=["#4c72b0", "#dd8452", "#55a868"])
+plt.title("Algoritmalara göre pozitif sınıf (yes) F1: SMOTE yok, SMOTE ve SMOTENC"); plt.xlabel("Algoritma"); plt.ylabel("F1 (yes)")
+plt.xticks(rotation=15); plt.ylim(0, K["f1_yes"].max() * 1.15); plt.legend(title="", ncol=3, loc="upper center")
 kaydet("08_f1_karsilastirma.png")
 
-fig, ax = plt.subplots(1, 2, figsize=(13, 5.5), sharey=True)
-for a, sm in zip(ax, (False, True)):
+fig, ax = plt.subplots(1, 3, figsize=(19, 5.5), sharey=True)
+for a, kosul in zip(ax, KOSULLAR):
     for n, ad in ADLAR.items():
-        fpr, tpr = ROC[(n, sm)]; a.plot(fpr, tpr, label=f"{ad} (AUC={SONUC[(n, sm)]['roc_auc']:.3f})")
-    a.plot([0, 1], [0, 1], "k--", lw=0.8); a.set_title("SMOTE var" if sm else "SMOTE yok")
+        fpr, tpr = ROC[(n, kosul)]; a.plot(fpr, tpr, label=f"{ad} (AUC={SONUC[(n, kosul)]['roc_auc']:.3f})")
+    a.plot([0, 1], [0, 1], "k--", lw=0.8); a.set_title(kosul)
     a.set_xlabel("Yanlış pozitif oranı"); a.set_ylabel("Doğru pozitif oranı"); a.legend(loc="lower right", fontsize=8)
 plt.suptitle("ROC eğrileri (test seti)"); kaydet("09_roc_egrileri.png")
 
 ozet["en_iyi_sonuclar"] = [{k: (v if isinstance(v, str) else float(v)) for k, v in r.items()} for r in K.to_dict("records")]
 ozet["sure_sn"] = round(time.time() - T0, 1)
 ozet["notlar"] = ["duration sızıntı nedeniyle çıkarıldı", "min-max scaler yalnız eğitime fit",
-                  "SMOTE yalnız eğitime", "en iyi ayar test F1'ine göre seçildi (sınırlama)",
+                  "SMOTE yalnız eğitime", "SMOTENC yalnız eğitime; kategorik sütunlar one-hot öncesi ham hâlde, sayısal sütunlar aynı MinMaxScaler ile",
+                  "en iyi ayar test F1'ine göre seçildi (sınırlama)",
                   f"SVM {SVM_ORNEK} satırlık stratified alt örneklemle eğitildi; AUC decision_function ile"]
 with open(os.path.join(CIK, "ozet.json"), "w", encoding="utf-8") as f: json.dump(ozet, f, ensure_ascii=False, indent=2)
 print(Kg.drop(columns=["sure_sn"]).to_string(index=False)); print(f"Toplam süre: {ozet['sure_sn']} sn")

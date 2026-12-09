@@ -1,0 +1,10 @@
+KararAgaci | SMOTENC | en iyi: max_depth=10, criterion=gini
+
+              precision    recall  f1-score   support
+
+          no   0.917860  0.915254  0.916555     11977
+         yes   0.373843  0.381853  0.377805      1587
+
+    accuracy                       0.852846     13564
+   macro avg   0.645852  0.648553  0.647180     13564
+weighted avg   0.854209  0.852846  0.853521     13564

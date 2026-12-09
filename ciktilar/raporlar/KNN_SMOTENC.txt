@@ -1,0 +1,10 @@
+KNN | SMOTENC | en iyi: k=10, uzaklik=manhattan
+
+              precision    recall  f1-score   support
+
+          no   0.923062  0.802371  0.858496     11977
+         yes   0.249286  0.495274  0.331646      1587
+
+    accuracy                       0.766441     13564
+   macro avg   0.586174  0.648823  0.595071     13564
+weighted avg   0.844230  0.766441  0.796854     13564

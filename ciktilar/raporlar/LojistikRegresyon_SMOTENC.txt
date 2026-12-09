@@ -1,0 +1,10 @@
+LojistikRegresyon | SMOTENC | en iyi: C=0.01
+
+              precision    recall  f1-score   support
+
+          no   0.929813  0.732237  0.819282     11977
+         yes   0.223863  0.582861  0.323483      1587
+
+    accuracy                       0.714760     13564
+   macro avg   0.576838  0.657549  0.571382     13564
+weighted avg   0.847217  0.714760  0.761273     13564

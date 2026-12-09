@@ -1,0 +1,10 @@
+RandomForest | SMOTENC | en iyi: n_estimators=100, max_depth=10
+
+              precision    recall  f1-score   support
+
+          no   0.932616  0.838941  0.883302     11977
+         yes   0.308602  0.542533  0.393420      1587
+
+    accuracy                       0.804261     13564
+   macro avg   0.620609  0.690737  0.638361     13564
+weighted avg   0.859605  0.804261  0.825985     13564

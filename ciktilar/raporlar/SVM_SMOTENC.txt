@@ -1,0 +1,10 @@
+SVM | SMOTENC | en iyi: kernel=rbf, C=1
+
+              precision    recall  f1-score   support
+
+          no   0.923514  0.800451  0.857590     11977
+         yes   0.249136  0.499685  0.332495      1587
+
+    accuracy                       0.765261     13564
+   macro avg   0.586325  0.650068  0.595042     13564
+weighted avg   0.844611  0.765261  0.796154     13564

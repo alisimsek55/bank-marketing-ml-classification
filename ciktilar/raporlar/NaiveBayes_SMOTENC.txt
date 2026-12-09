@@ -1,0 +1,10 @@
+NaiveBayes | SMOTENC | en iyi: model=BernoulliNB
+
+              precision    recall  f1-score   support
+
+          no   0.930248  0.701511  0.799848     11977
+         yes   0.211165  0.603025  0.312796      1587
+
+    accuracy                       0.689988     13564
+   macro avg   0.570707  0.652268  0.556322     13564
+weighted avg   0.846115  0.689988  0.742862     13564

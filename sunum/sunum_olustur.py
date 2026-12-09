@@ -76,7 +76,9 @@ def bul(algo, smote):
     return next(r for r in SONUC if r["algoritma"] == algo and r["smote"] == smote)
 
 
-YOK, VAR = "SMOTE yok", "SMOTE var"
+YOK, VAR, NC = "SMOTE yok", "SMOTE var", "SMOTENC"
+KOS = [YOK, VAR, NC]
+KOS_ETK = {YOK: "yok", VAR: "var", NC: "SMOTENC"}
 n_test = ozet["test_boyut"]
 test_no = ozet["test_sinif_sayilari"]["no"]
 test_yes = ozet["test_sinif_sayilari"]["yes"]
@@ -232,9 +234,9 @@ s = yeni("Genel Bakış: Problem ve Akış")
 metin(s, ["- Problem: Müşteri, bankanın telefon kampanyası sonunda vadeli mevduat açacak mı (y: yes/no)?",
           "- Tür: denetimli, ikili sınıflandırma; ilgilenilen sınıf yes (pozitif sınıf).",
           f"- Zorluk: sınıflar dengesiz, yes oranı yalnızca {yuzde(ozet['yes_orani'])}.",
-          "- Amaç: 6 algoritmayı SMOTE yok / var koşullarında karşılaştırmak; ana ölçüt pozitif sınıf F1."],
+          "- Amaç: 6 algoritmayı SMOTE yok / SMOTE var / SMOTENC koşullarında karşılaştırmak; ana ölçüt pozitif sınıf F1."],
       0.6, 1.3, 12.1, 2.4, 18)
-adimlar = ["Veri\n(UCI Bank\nMarketing)", "Ön işleme\n(kodlama,\nbölme,\nölçekleme)", "SMOTE\n(yalnız\neğitim)",
+adimlar = ["Veri\n(UCI Bank\nMarketing)", "Ön işleme\n(kodlama,\nbölme,\nölçekleme)", "SMOTE /\nSMOTENC\n(yalnız\neğitim)",
            "6 model\n(parametre\ndenemesi)", "Değerlendirme\n(F1, AUC,\nkarışıklık\nmatrisi)"]
 bw, gap = 2.0, 0.5
 for i, a in enumerate(adimlar):
@@ -242,7 +244,7 @@ for i, a in enumerate(adimlar):
     kutu(s, x, 4.3, bw, 1.7, a.split("\n"), 15)
     if i < len(adimlar) - 1:
         ok(s, x + bw + 0.03, 5.15, x + bw + gap - 0.03, 5.15)
-metin(s, "SMOTE yok yolu da vardır: ön işlemeden doğrudan modele gidilir ve iki koşul karşılaştırılır.",
+metin(s, "SMOTE yok yolu da vardır: ön işlemeden doğrudan modele gidilir ve üç koşul karşılaştırılır.",
       0.6, 6.25, 12.1, 0.5, 14)
 
 # ---------------------------------------------------------------- 4 veri seti
@@ -265,7 +267,7 @@ satirlar = [["Bileşen", "Sürüm", "Kullanım"],
             ["pandas", version("pandas"), "Veri okuma, kodlama"],
             ["numpy", version("numpy"), "Sayısal işlemler"],
             ["scikit-learn", version("scikit-learn"), "Modeller, ölçütler, bölme, ölçekleme"],
-            ["imbalanced-learn", version("imbalanced-learn"), "SMOTE"],
+            ["imbalanced-learn", version("imbalanced-learn"), "SMOTE, SMOTENC"],
             ["matplotlib", version("matplotlib"), "Grafikler"],
             ["seaborn", version("seaborn"), "Isı haritası, grafikler"],
             ["python-pptx", version("python-pptx"), "Bu sunumun üretimi"]]
@@ -297,14 +299,39 @@ tablo(s, [["Eğitim kümesi", "no", "yes"],
 metin(s, ["- SMOTE (Chawla vd., 2002): azınlık sınıfı için komşular arasında sentetik örnek üretir.",
           "- Test kümesi dokunulmaz; gerçek dağılım korunur.",
           f"- Sonuç: eğitimde sınıflar eşitlenir ({tam(ss['no'])} / {tam(ss['yes'])}).",
-          "- Karşılaştırma: her algoritma SMOTE yok ve SMOTE var olarak ayrı ayrı eğitilir."],
+          "- Karşılaştırma: her algoritma SMOTE yok, SMOTE var ve SMOTENC olarak ayrı ayrı eğitilir (sonraki slayt)."],
       0.5, 3.3, 5.6, 3.5, 16)
 resim(s, SEK / "04_smote_oncesi_sonrasi.png", 6.3, 1.5, 6.6, 5.0)
+
+# ---------------------------------------------------------------- SMOTE vs SMOTENC
+s = yeni("SMOTE ve SMOTENC")
+gs, gn = ozet["smote_gecersiz_sentetik_orani"], ozet["smotenc_gecersiz_sentetik_orani"]
+metin(s, ["- Standart SMOTE tüm sütunları sürekli sayar: one-hot/ikili sütunlarda ara değer üretir (ör. job_admin = 0,4 ve job_technician = 0,6).",
+          "- SMOTENC (Chawla vd., 2002): kategorik sütunlara komşuların en sık kategorisini atar; sayısal sütunlarda ara değer üretir.",
+          f"- Kategorik sütunlar one-hot öncesi ham verilir ({', '.join(ozet['smotenc_kategorik_sutunlar'])}); k = 5, random_state = 1.",
+          f"- Sınıf sayıları SMOTE ile aynı: {tam(ozet['smotenc_sonrasi_egitim']['no'])} / {tam(ozet['smotenc_sonrasi_egitim']['yes'])}."],
+      0.5, 1.2, 6.3, 3.9, 15)
+tablo(s, [["Yöntem", "Sentetik satır", "0/1 dışı değer içeren"],
+          ["SMOTE", tam(ozet["sentetik_satir_sayisi"]), yuzde(gs)],
+          ["SMOTENC", tam(ozet["sentetik_satir_sayisi"]), yuzde(gn)]],
+      0.5, 5.3, 6.3, [2, 2.2, 3], satir_h=0.5, pt=14)
+f1t = [["Algoritma", "F1 yok", "F1 var", "F1 SMOTENC"]]
+vgf = set()
+for i, a in enumerate(ALGO, start=1):
+    v = [bul(a, k)["f1_yes"] for k in KOS]
+    f1t.append([a] + [sy(x) for x in v])
+    vgf.add((i, 1 + v.index(max(v))))
+tablo(s, f1t, 7.1, 1.3, 5.8, [2.6, 1.2, 1.2, 1.6], satir_h=0.5, pt=14, vurgu=vgf)
+nc_gec = [a for a in ALGO if bul(a, NC)["f1_yes"] > bul(a, VAR)["f1_yes"]]
+assert not nc_gec
+metin(s, ["Sarı: satırdaki en yüksek F1 (yes sınıfı, test).",
+          "SMOTENC hiçbir algoritmada standart SMOTE'u geçmedi; geçerli sentetik örnek F1'i artırmadı (tek bölme, tek tohum)."],
+      7.1, 4.95, 5.8, 1.9, 14)
 
 # ---------------------------------------------------------------- 8-13 algoritma slaytlari
 UYARI = {"SVM": f"SVM, hız için {tam(ozet['svm_egitim_ornek'])} satırlık stratified alt örneklemle eğitildi "
                 f"(no {tam(ozet['svm_ornek_sinif']['no'])}, yes {tam(ozet['svm_ornek_sinif']['yes'])}; SMOTE sonrası "
-                f"{tam(ozet['svm_ornek_smote_sonrasi']['no'])} / {tam(ozet['svm_ornek_smote_sonrasi']['yes'])}). "
+                f"{tam(ozet['svm_ornek_smote_sonrasi']['no'])} / {tam(ozet['svm_ornek_smote_sonrasi']['yes'])}, SMOTENC sonrası da aynı). "
                 "Test kümesi tam.",
          "KNN": "k = 3...10 ve 4 uzaklık ölçütü denendi.",
          "Karar Ağacı": "max_depth ve ölçüt (gini / entropy) denendi.",
@@ -313,83 +340,106 @@ UYARI = {"SVM": f"SVM, hız için {tam(ozet['svm_egitim_ornek'])} satırlık str
          "Random Forest": "n_estimators ve max_depth denendi."}
 
 
-def deneme_tablosu(algo):
+def deneme_df(algo):
     d = pd.read_csv(CIK / "denemeler" / f"{DOSYA[algo]}.csv", keep_default_na=False)
-    for c in ("f1_yes",):
-        d[c] = d[c].astype(float)
+    d["f1_yes"] = d["f1_yes"].astype(float)
+    return d
+
+
+def deneme_tablosu(algo):
+    d = deneme_df(algo)
     metr = {"smote", "accuracy", "precision_yes", "recall_yes", "f1_yes", "roc_auc", "f1_macro",
             "f1_weighted", "sure_sn"}
     pk = [c for c in d.columns if c not in metr]
     pv = d.pivot_table(index=pk, columns="smote", values="f1_yes", sort=False)
-    mx = {False: pv[False].max(), True: pv[True].max()}
-    satir = [[" / ".join(pk), "F1, SMOTE yok", "F1, SMOTE var"]]
+    mx = {k: pv[k].max() for k in KOS}
+    satir = [[" / ".join(pk), "F1 yok", "F1 var", "F1 SMOTENC"]]
     vg = set()
     for i, (idx, row) in enumerate(pv.iterrows(), start=1):
         idx = idx if isinstance(idx, tuple) else (idx,)
-        satir.append([", ".join((str(v)[:-2] if str(v).endswith(".0") else str(v)).replace(".", ",") for v in idx), sy(row[False]), sy(row[True])])
-        if abs(row[False] - mx[False]) < 1e-12: vg.add((i, 1))
-        if abs(row[True] - mx[True]) < 1e-12: vg.add((i, 2))
+        satir.append([", ".join((str(v)[:-2] if str(v).endswith(".0") else str(v)).replace(".", ",") for v in idx)] + [sy(row[k]) for k in KOS])
+        for j, k in enumerate(KOS, start=1):
+            if abs(row[k] - mx[k]) < 1e-12: vg.add((i, j))
     return satir, vg
 
 
+def deneme_ozeti(algo):
+    d = deneme_df(algo)
+    out = []
+    for k in KOS:
+        x = d[d.smote == k].f1_yes
+        out.append(f"- {k}: {len(x)} ayar, F1 {sy(x.min())} - {sy(x.max())}")
+    return out
+
+
 for algo in ALGO:
-    a0, a1 = bul(algo, YOK), bul(algo, VAR)
+    ar = [bul(algo, k) for k in KOS]
     s = yeni(f"{algo}", None)
     metin(s, f"Sorumlu: {SAHIP[algo]}", 8.0, 0.35, 4.9, 0.6, 16, renk=GRI, hiza=PP_ALIGN.RIGHT,
           anchor=MSO_ANCHOR.MIDDLE)
     # sol ust: deneme ozeti
     if algo in ISI:
-        resim(s, SEK / ISI[algo], 0.5, 1.2, 7.3, 2.75)
+        metin(s, [("Parametre denemeleri (F1, yes sınıfı)", True)] + deneme_ozeti(algo)
+              + ["Isı haritası bir sonraki slaytta."], 0.5, 1.2, 7.3, 2.9, 15)
     else:
         tb, vg = deneme_tablosu(algo)
         n = len(tb)
-        tablo(s, tb, 0.5, 1.25, 7.3, [4, 2, 2], satir_h=min(0.4, 2.7 / n), pt=12, vurgu=vg)
-    # sol alt: olcut tablosu
+        tablo(s, tb, 0.5, 1.25, 7.3, [4, 2, 2, 2.4], satir_h=min(0.4, 2.7 / n), pt=12, vurgu=vg)
+    # sol orta: olcut tablosu
     ol = [["", "Doğruluk", "Kesinlik", "Duyarlılık", "F1", "ROC-AUC", "Macro F1"]]
-    for r in (a0, a1):
+    for r in ar:
         ol.append([r["smote"], sy(r["accuracy"]), sy(r["precision_yes"]), sy(r["recall_yes"]),
                    sy(r["f1_yes"]), sy(r["roc_auc"]), sy(r["f1_macro"])])
     vg = set()
     for j, key in enumerate(["accuracy", "precision_yes", "recall_yes", "f1_yes", "roc_auc", "f1_macro"], start=1):
-        vg.add((1 if a0[key] >= a1[key] else 2, j))
-    tablo(s, ol, 0.5, 4.2, 7.3, [1.9, 1.5, 1.4, 1.6, 1, 1.4, 1.4], satir_h=0.42, pt=12, vurgu=vg)
-    metin(s, ["Kesinlik/Duyarlılık/F1: yes sınıfı; Doğruluk: genel. Sarı: iki koşuldan iyi olan.",
-              f"Süre (s): yok {sy(a0['sure_sn'], 2)}, var {sy(a1['sure_sn'], 2)}. "
-              "Süreler tek çalıştırmaya aittir; birkaç yüzde değişebilir, başarım ölçütleri birebir tekrarlanır."],
-          0.5, 5.6, 7.3, 0.8, 12)
+        vals = [r[key] for r in ar]
+        vg.add((1 + vals.index(max(vals)), j))
+    tablo(s, ol, 0.5, 4.2, 7.3, [1.9, 1.5, 1.4, 1.6, 1, 1.4, 1.4], satir_h=0.38, pt=12, vurgu=vg)
+    metin(s, ["Kes./Duy./F1: yes sınıfı. Sarı: üç koşulun en iyisi. Ayar test F1'ine göre seçildi.",
+              f"Süre (s): yok {sy(ar[0]['sure_sn'], 2)}, var {sy(ar[1]['sure_sn'], 2)}, SMOTENC {sy(ar[2]['sure_sn'], 2)} (tek çalıştırma).",
+              UYARI[algo]],
+          0.5, 5.78, 7.3, 1.2, 11)
     # sag: karisiklik matrisleri
     dk = DOSYA[algo]
-    metin(s, "Karışıklık matrisleri (test kümesi)", 8.0, 1.2, 4.95, 0.35, 14, hiza=PP_ALIGN.CENTER, bold=True)
-    resim(s, CM / f"{dk}_SMOTE_yok.png", 8.0, 1.6, 2.45, 2.2)
-    resim(s, CM / f"{dk}_SMOTE_var.png", 10.5, 1.6, 2.45, 2.2)
-    en = a1 if a1["f1_yes"] >= a0["f1_yes"] else a0
-    metin(s, [("En iyi parametre", True),
-              f"- SMOTE yok: {a0['en_iyi_parametre'].replace('.', ',')}",
-              f"- SMOTE var: {a1['en_iyi_parametre'].replace('.', ',')}",
-              f"- F1'e göre daha iyi koşul: {en['smote']} ({sy(en['f1_yes'])})",
-              UYARI[algo]],
-          8.0, 4.0, 4.95, 2.9, 13)
-    if algo not in ISI:
-        pass
-    else:
-        pass
-    metin(s, "Ayar, test F1'ine göre seçildi.", 0.5, 6.45, 7.3, 0.4, 12)
+    metin(s, "Karışıklık matrisleri (yok / var / SMOTENC)", 8.0, 1.2, 4.95, 0.35, 12, hiza=PP_ALIGN.CENTER, bold=True)
+    resim(s, CM / f"{dk}_SMOTE_yok.png", 8.0, 1.6, 2.45, 2.1)
+    resim(s, CM / f"{dk}_SMOTE_var.png", 10.5, 1.6, 2.45, 2.1)
+    resim(s, CM / f"{dk}_SMOTENC.png", 8.0, 3.85, 2.45, 2.1)
+    en = max(ar, key=lambda r: r["f1_yes"])
+    metin(s, [("En iyi parametre", True)]
+          + [f"- {KOS_ETK[k]}: {r['en_iyi_parametre'].replace('.', ',')}" for k, r in zip(KOS, ar)]
+          + [f"- F1'e göre en iyi: {en['smote']} ({sy(en['f1_yes'])})"],
+          10.5, 3.85, 2.5, 3.1, 11)
+    if algo in ISI:
+        s = yeni(f"{algo}: Parametre Denemeleri (F1)", None)
+        resim(s, SEK / ISI[algo], 0.4, 1.3, 12.5, 3.3)
+        d = deneme_df(algo)
+        metr = {"smote", "accuracy", "precision_yes", "recall_yes", "f1_yes", "roc_auc", "f1_macro", "f1_weighted", "sure_sn"}
+        pk = [c for c in d.columns if c not in metr]
+        satirlar = []
+        for k, r in zip(KOS, ar):
+            x = d[d.smote == k].f1_yes
+            satirlar.append(f"- {k}: en iyi {r['en_iyi_parametre'].replace('.', ',')} (F1 {sy(r['f1_yes'])}); "
+                            f"{len(x)} ayarda F1 aralığı {sy(x.min())} - {sy(x.max())}.")
+        metin(s, satirlar + [f"Parametreler: {' / '.join(pk)}. Hücre: test kümesinde yes sınıfı F1."], 0.5, 4.8, 12.3, 2.1, 15)
 
-# ---------------------------------------------------------------- 14 toplu tablo
-s = yeni("Toplu Karşılaştırma: Tüm Algoritmalar × SMOTE")
+# ---------------------------------------------------------------- 14 toplu tablo (iki slayt)
 anahtarlar = ["accuracy", "precision_yes", "recall_yes", "f1_yes", "roc_auc", "f1_macro", "f1_weighted"]
-bas = ["Algoritma", "SMOTE", "Doğruluk", "Kesinlik", "Duyarlılık", "F1", "ROC-AUC", "Macro F1", "Weighted F1"]
-tab = [bas]
-for r in SONUC:
-    tab.append([r["algoritma"], "yok" if r["smote"] == YOK else "var"] + [sy(r[k]) for k in anahtarlar])
-vg = set()
-for j, k in enumerate(anahtarlar, start=2):
-    m = max(r[k] for r in SONUC)
-    for i, r in enumerate(SONUC, start=1):
-        if r[k] == m: vg.add((i, j))
-tablo(s, tab, 0.5, 1.2, 12.3, [2.6, 1, 1.3, 1.3, 1.5, 1, 1.3, 1.4, 1.6], satir_h=0.4, pt=14, vurgu=vg)
-metin(s, "Kesinlik, Duyarlılık ve F1: yes (pozitif) sınıf; Doğruluk: genel. Sarı: sütundaki en iyi değer. "
-         "Test kümesi: " + tam(n_test) + " satır.", 0.5, 6.5, 12.3, 0.5, 13)
+bas = ["Algoritma", "Koşul", "Doğruluk", "Kesinlik", "Duyarlılık", "F1", "ROC-AUC", "Macro F1", "Weighted F1"]
+gmax = {k: max(r[k] for r in SONUC) for k in anahtarlar}
+for parca in range(2):
+    alg = ALGO[parca * 3:parca * 3 + 3]
+    s = yeni(f"Toplu Karşılaştırma ({parca + 1}/2)")
+    tab = [bas]; vg = set()
+    for r in SONUC:
+        if r["algoritma"] not in alg:
+            continue
+        tab.append([r["algoritma"], KOS_ETK[r["smote"]]] + [sy(r[k]) for k in anahtarlar])
+        for j, k in enumerate(anahtarlar, start=2):
+            if r[k] == gmax[k]: vg.add((len(tab) - 1, j))
+    tablo(s, tab, 0.5, 1.2, 12.3, [2.6, 1.5, 1.3, 1.3, 1.5, 1, 1.3, 1.4, 1.6], satir_h=0.5, pt=14, vurgu=vg)
+    metin(s, "Kesinlik, Duyarlılık ve F1: yes (pozitif) sınıf; Doğruluk: genel. Sarı: 18 sonucun tamamındaki en iyi değer. "
+             "Test kümesi: " + tam(n_test) + " satır.", 0.5, 6.4, 12.3, 0.55, 13)
 
 # ---------------------------------------------------------------- 15 F1 grafigi
 s = yeni("F1 Karşılaştırması (yes sınıfı)")
@@ -399,17 +449,19 @@ metin(s, [f"- En yüksek F1: {en_f1['algoritma']}, {en_f1['smote']} ({sy(en_f1['
           "- F1 değerleri birbirine yakın (aralık: "
           f"{sy(min(r['f1_yes'] for r in SONUC))} - {sy(max(r['f1_yes'] for r in SONUC))}); "
           "Random Forest + SMOTE sayısal olarak en yüksek F1'e sahiptir; tek bölme ve tek tohum olduğundan kesin üstünlük söylenemez.",
-          "- SMOTE, Naive Bayes dışında F1'i artırdı."],
+          "- SMOTE, Naive Bayes dışında F1'i artırdı; SMOTENC hiçbir modelde SMOTE'u geçmedi."],
       8.9, 1.5, 4.0, 5.0, 15)
 
 # ---------------------------------------------------------------- 16 ROC
 s = yeni("ROC Eğrileri")
-resim(s, SEK / "09_roc_egrileri.png", 0.4, 1.2, 9.0, 5.7)
+resim(s, SEK / "09_roc_egrileri.png", 0.4, 1.2, 12.5, 3.6)
 en_auc = max(SONUC, key=lambda r: r["roc_auc"])
 metin(s, [f"- En yüksek ROC-AUC: {en_auc['algoritma']}, {en_auc['smote']} ({sy(en_auc['roc_auc'])}).",
           "- AUC yalnız sıralama gücünü ölçer; SMOTE AUC'yi pek değiştirmez; karar sınırını ve dolayısıyla F1'i etkiler.",
-          "- SVM AUC değeri decision_function ile hesaplandı."],
-      9.5, 1.5, 3.5, 5.0, 14)
+          "- SVM AUC değeri decision_function ile hesaplandı.",
+          "- SMOTENC AUC'si yalnız Karar Ağacı'nda SMOTE'tan yüksek; diğer beş algoritmada daha düşük."],
+      0.5, 4.95, 12.3, 1.95, 15)
+assert [a for a in ALGO if bul(a, NC)["roc_auc"] > bul(a, VAR)["roc_auc"]] == ["Karar Ağacı"]
 
 # ---------------------------------------------------------------- 17 degerlendirme
 s = yeni("Değerlendirme ve Sonuç")
@@ -427,6 +479,8 @@ sol = [("En iyi model", True),
        f"- {len(artan)}/{len(ALGO)} algoritmada F1 arttı"
        + (f" ({', '.join(azalan)} düştü)." if azalan else ".")
        + f" Ortalama duyarlılık +{sy(ort_rec_art)}, ortalama doğruluk -{sy(ort_acc_dus)}.",
+       f"- SMOTENC hiçbir modelde SMOTE'u geçmedi (ör. Random Forest {sy(bul('Random Forest', VAR)['f1_yes'])} → {sy(bul('Random Forest', NC)['f1_yes'])}; "
+       f"Karar Ağacı ≈ eşit; Naive Bayes'te en düşük). Olası neden: SMOTE'un ara değerleri düzgünleştirme etkisi yapıyor olabilir (kanıtlanmadı).",
        ("Neden yalnız doğruluk yetmez?", True),
        f"- Hepsine no diyen model {yuzde(taban_dogruluk)} doğruluk alır ama yes için F1 = {sy(0.0)}. "
        f"En iyi doğruluk ({sy(max(r['accuracy'] for r in SONUC))}) bu tabana çok yakındır."]
@@ -434,13 +488,13 @@ sag = [("Sınırlamalar", True),
        "- Parametreler test F1'ine göre seçildi: hafif iyimser yanlılık (ayrı doğrulama kümesi yok).",
        f"- SVM, {tam(ozet['svm_egitim_ornek'])} satırlık alt örneklemle eğitildi.",
        "- Tek bölme (hold-out), tek rastgele tohum: fark küçük olan sonuçlar kesin değildir.",
-       "- SMOTE one-hot (ikili) sütunlara da uygulandı: sentetik örneklerde 0/1 dışı değerler olabilir; kategorik için SMOTENC önerilir (Chawla vd., 2002).",
+       f"- Standart SMOTE sentetik satırların {yuzde(ozet['smote_gecersiz_sentetik_orani'])}'ında 0/1 dışı değer üretti; SMOTENC denendi ({yuzde(ozet['smotenc_gecersiz_sentetik_orani'])}). SMOTENC-SMOTE farkının birden çok tohum / çapraz doğrulama ile doğrulanması gelecek çalışma.",
        ("Sonuç", True),
        f"- Dengesiz veride F1, duyarlılık ve AUC birlikte izlenmeli; SMOTE duyarlılığı artırır, "
        "kesinlik ve doğruluk pahasına.",
        f"- Bu çalışmada en dengeli sonuç {en_f1['algoritma']} + SMOTE."]
-metin(s, sol, 0.5, 1.2, 6.2, 5.7, 17)
-metin(s, sag, 6.9, 1.2, 6.0, 5.7, 17)
+metin(s, sol, 0.5, 1.2, 6.2, 5.7, 15)
+metin(s, sag, 6.9, 1.2, 6.0, 5.7, 15)
 
 # ---------------------------------------------------------------- 18 tesekkurler
 s = yeni("Teşekkürler, Sorular?")
@@ -461,7 +515,7 @@ cp = prs.core_properties
 cp.title = "Banka Telefonla Pazarlama Verisinde Vadeli Mevduat Tahmini: Altı Sınıflandırma Algoritmasının Karşılaştırılması"
 cp.subject = "YZL 455 Makine Öğrenmesi dönem projesi sunumu"
 cp.author = YAZAR_ADI; cp.last_modified_by = YAZAR_ADI
-cp.comments = ""; cp.keywords = "makine öğrenmesi, SMOTE, sınıflandırma"
+cp.comments = ""; cp.keywords = "makine öğrenmesi, SMOTE, SMOTENC, sınıflandırma"
 cp.created = _simdi; cp.modified = _simdi; cp.revision = 1
 prs.save(CIKTI)
 
