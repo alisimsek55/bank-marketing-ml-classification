@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Ara ürünler / gereksiz veri kopyaları
+rapor/_onizleme/
+veri/*.zip
+veri/__MACOSX/
+veri/bank-additional/
+~$*

@@ -1,0 +1,10 @@
+KNN | SMOTE yok | en iyi: k=5, uzaklik=minkowski_p3
+
+              precision    recall  f1-score   support
+
+          no     0.9052    0.9730    0.9379     11977
+         yes     0.5312    0.2306    0.3216      1587
+
+    accuracy                         0.8862     13564
+   macro avg     0.7182    0.6018    0.6297     13564
+weighted avg     0.8614    0.8862    0.8658     13564

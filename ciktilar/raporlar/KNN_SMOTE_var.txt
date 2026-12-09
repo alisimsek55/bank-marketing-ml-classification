@@ -1,0 +1,10 @@
+KNN | SMOTE var | en iyi: k=10, uzaklik=manhattan
+
+              precision    recall  f1-score   support
+
+          no     0.9248    0.8527    0.8873     11977
+         yes     0.3000    0.4764    0.3682      1587
+
+    accuracy                         0.8087     13564
+   macro avg     0.6124    0.6645    0.6277     13564
+weighted avg     0.8517    0.8087    0.8265     13564

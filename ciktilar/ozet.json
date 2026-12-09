@@ -1,0 +1,207 @@
+{
+  "veri_satir": 45211,
+  "veri_sutun_ham": 17,
+  "sinif_sayilari_tum": {
+    "no": 39922,
+    "yes": 5289
+  },
+  "yes_orani": 0.11698480458295547,
+  "ozniteligi_kodlama_sonrasi": 47,
+  "one_hot_sutunlari": [
+    "job",
+    "marital",
+    "education",
+    "contact",
+    "month",
+    "poutcome"
+  ],
+  "egitim_boyut": 31647,
+  "test_boyut": 13564,
+  "test_sinif_sayilari": {
+    "no": 11977,
+    "yes": 1587
+  },
+  "smote_oncesi_egitim": {
+    "no": 27945,
+    "yes": 3702
+  },
+  "smote_sonrasi_egitim": {
+    "no": 27945,
+    "yes": 27945
+  },
+  "svm_egitim_ornek": 8000,
+  "svm_ornek_sinif": {
+    "no": 7064,
+    "yes": 936
+  },
+  "svm_ornek_smote_sonrasi": {
+    "no": 7064,
+    "yes": 7064
+  },
+  "en_iyi_sonuclar": [
+    {
+      "algoritma": "KNN",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "k=5, uzaklik=minkowski_p3",
+      "accuracy": 0.8862,
+      "precision_yes": 0.5312,
+      "recall_yes": 0.2306,
+      "f1_yes": 0.3216,
+      "roc_auc": 0.692,
+      "f1_macro": 0.6297,
+      "f1_weighted": 0.8658,
+      "sure_sn": 0.0142
+    },
+    {
+      "algoritma": "KNN",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "k=10, uzaklik=manhattan",
+      "accuracy": 0.8087,
+      "precision_yes": 0.3,
+      "recall_yes": 0.4764,
+      "f1_yes": 0.3682,
+      "roc_auc": 0.7091,
+      "f1_macro": 0.6277,
+      "f1_weighted": 0.8265,
+      "sure_sn": 0.0128
+    },
+    {
+      "algoritma": "Karar Ağacı",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "max_depth=15, criterion=gini",
+      "accuracy": 0.8862,
+      "precision_yes": 0.5259,
+      "recall_yes": 0.2754,
+      "f1_yes": 0.3615,
+      "roc_auc": 0.677,
+      "f1_macro": 0.6495,
+      "f1_weighted": 0.8701,
+      "sure_sn": 0.1457
+    },
+    {
+      "algoritma": "Karar Ağacı",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "max_depth=10, criterion=gini",
+      "accuracy": 0.8358,
+      "precision_yes": 0.3398,
+      "recall_yes": 0.4279,
+      "f1_yes": 0.3788,
+      "roc_auc": 0.7031,
+      "f1_macro": 0.6421,
+      "f1_weighted": 0.8438,
+      "sure_sn": 0.2401
+    },
+    {
+      "algoritma": "Naive Bayes",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "model=GaussianNB",
+      "accuracy": 0.8438,
+      "precision_yes": 0.3559,
+      "recall_yes": 0.414,
+      "f1_yes": 0.3828,
+      "roc_auc": 0.7357,
+      "f1_macro": 0.6467,
+      "f1_weighted": 0.8488,
+      "sure_sn": 0.0441
+    },
+    {
+      "algoritma": "Naive Bayes",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "model=GaussianNB",
+      "accuracy": 0.7938,
+      "precision_yes": 0.2861,
+      "recall_yes": 0.5098,
+      "f1_yes": 0.3665,
+      "roc_auc": 0.7247,
+      "f1_macro": 0.6217,
+      "f1_weighted": 0.8171,
+      "sure_sn": 0.0543
+    },
+    {
+      "algoritma": "Lojistik Regresyon",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "C=10",
+      "accuracy": 0.892,
+      "precision_yes": 0.6419,
+      "recall_yes": 0.1739,
+      "f1_yes": 0.2737,
+      "roc_auc": 0.7651,
+      "f1_macro": 0.6077,
+      "f1_weighted": 0.8635,
+      "sure_sn": 0.0627
+    },
+    {
+      "algoritma": "Lojistik Regresyon",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "C=0.1",
+      "accuracy": 0.7547,
+      "precision_yes": 0.2656,
+      "recall_yes": 0.6213,
+      "f1_yes": 0.3721,
+      "roc_auc": 0.7591,
+      "f1_macro": 0.6099,
+      "f1_weighted": 0.792,
+      "sure_sn": 0.0902
+    },
+    {
+      "algoritma": "SVM",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "kernel=rbf, C=10",
+      "accuracy": 0.8857,
+      "precision_yes": 0.5249,
+      "recall_yes": 0.2394,
+      "f1_yes": 0.3289,
+      "roc_auc": 0.6791,
+      "f1_macro": 0.6332,
+      "f1_weighted": 0.8663,
+      "sure_sn": 4.6114
+    },
+    {
+      "algoritma": "SVM",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "kernel=rbf, C=0.1",
+      "accuracy": 0.7699,
+      "precision_yes": 0.2702,
+      "recall_yes": 0.5684,
+      "f1_yes": 0.3663,
+      "roc_auc": 0.747,
+      "f1_macro": 0.6129,
+      "f1_weighted": 0.8017,
+      "sure_sn": 18.245
+    },
+    {
+      "algoritma": "Random Forest",
+      "smote": "SMOTE yok",
+      "en_iyi_parametre": "n_estimators=200, max_depth=None",
+      "accuracy": 0.893,
+      "precision_yes": 0.6146,
+      "recall_yes": 0.2281,
+      "f1_yes": 0.3327,
+      "roc_auc": 0.7778,
+      "f1_macro": 0.6373,
+      "f1_weighted": 0.8705,
+      "sure_sn": 0.7485
+    },
+    {
+      "algoritma": "Random Forest",
+      "smote": "SMOTE var",
+      "en_iyi_parametre": "n_estimators=200, max_depth=10",
+      "accuracy": 0.8384,
+      "precision_yes": 0.3667,
+      "recall_yes": 0.5243,
+      "f1_yes": 0.4315,
+      "roc_auc": 0.7765,
+      "f1_macro": 0.6687,
+      "f1_weighted": 0.8503,
+      "sure_sn": 0.8754
+    }
+  ],
+  "sure_sn": 161.0,
+  "notlar": [
+    "duration sızıntı nedeniyle çıkarıldı",
+    "min-max scaler yalnız eğitime fit",
+    "SMOTE yalnız eğitime",
+    "en iyi ayar test F1'ine göre seçildi (sınırlama)",
+    "SVM 8000 satırlık stratified alt örneklemle eğitildi; AUC decision_function ile"
+  ]
+}

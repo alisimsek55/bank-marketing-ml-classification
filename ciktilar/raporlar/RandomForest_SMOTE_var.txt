@@ -1,0 +1,10 @@
+RandomForest | SMOTE var | en iyi: n_estimators=200, max_depth=10
+
+              precision    recall  f1-score   support
+
+          no     0.9332    0.8800    0.9058     11977
+         yes     0.3667    0.5243    0.4315      1587
+
+    accuracy                         0.8384     13564
+   macro avg     0.6499    0.7021    0.6687     13564
+weighted avg     0.8669    0.8384    0.8503     13564

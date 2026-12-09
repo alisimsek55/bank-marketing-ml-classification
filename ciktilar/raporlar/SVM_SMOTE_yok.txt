@@ -1,0 +1,10 @@
+SVM | SMOTE yok | en iyi: kernel=rbf, C=10
+
+              precision    recall  f1-score   support
+
+          no     0.9060    0.9713    0.9375     11977
+         yes     0.5249    0.2394    0.3289      1587
+
+    accuracy                         0.8857     13564
+   macro avg     0.7154    0.6054    0.6332     13564
+weighted avg     0.8614    0.8857    0.8663     13564

@@ -1,0 +1,10 @@
+NaiveBayes | SMOTE var | en iyi: model=GaussianNB
+
+              precision    recall  f1-score   support
+
+          no     0.9275    0.8314    0.8769     11977
+         yes     0.2861    0.5098    0.3665      1587
+
+    accuracy                         0.7938     13564
+   macro avg     0.6068    0.6706    0.6217     13564
+weighted avg     0.8525    0.7938    0.8171     13564
